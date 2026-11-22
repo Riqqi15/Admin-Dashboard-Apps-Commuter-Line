@@ -1,4 +1,4 @@
-export type TokenPurpose = 'session' | 'csrf';
+export type TokenPurpose = 'session' | 'csrf' | 'installation';
 
 export interface TokenService {
   generate(): string;

@@ -2,7 +2,7 @@ import type { CameraEventType, CameraSessionStatus, IngestSource } from '../../.
 
 export type StoredSession = Readonly<{
   id: string; externalSessionId: string; stationId: string; status: CameraSessionStatus; source: IngestSource;
-  payloadFingerprint: string; trackedUserId: string; startedAt: Date; endedAt: Date | null; expiresAt: Date; consecutiveFailures: number;
+  payloadFingerprint: string; trackedUserId: string; installationId: string | null; startedAt: Date; endedAt: Date | null; expiresAt: Date; consecutiveFailures: number;
 }>;
 
 export type SessionForEvent = StoredSession & Readonly<{
@@ -35,7 +35,7 @@ export interface IngestRepository {
   createTrackedUser(id: string, externalUserId: string, snapshot: TrackedUserSnapshot): Promise<{ id: string }>;
   updateTrackedUser(id: string, snapshot: TrackedUserSnapshot): Promise<{ id: string }>;
   touchTrackedUser(id: string, lastSeenAt: Date, expiresAt: Date): Promise<void>;
-  createSession(input: { externalSessionId: string; payloadFingerprint: string; trackedUserId: string; stationId: string; startedAt: Date; expiresAt: Date }): Promise<StoredSession>;
+  createSession(input: { externalSessionId: string; payloadFingerprint: string; trackedUserId: string; stationId: string; source: IngestSource; installationId: string | null; startedAt: Date; expiresAt: Date }): Promise<StoredSession>;
   hadSessionOnDay(stationId: string, trackedUserId: string, excludeSessionId: string, day: Date): Promise<boolean>;
   findSessionForEvent(sessionId: string): Promise<SessionForEvent>;
   findLatestEvent(sessionId: string): Promise<{ occurredAt: Date } | null>;

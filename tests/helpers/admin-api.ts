@@ -30,8 +30,9 @@ export async function adminFixture() {
     const result = await request(app).post('/api/v1/auth/login').send({ username, password });
     return { result, cookie: cookieOf(result), csrf: result.body.data?.csrfToken as string };
   };
+  const installationIds: string[] = [];
   return {
-    config, db, app, prefix, stationA, stationB, admin: users[0]!, securityA: users[1]!, securityB: users[2]!, login,
+    installationIds, config, db, app, prefix, stationA, stationB, admin: users[0]!, securityA: users[1]!, securityB: users[2]!, login,
     async cleanup() {
       // Delete only UUID-owned fixture rows, never seed/demo or unrelated project data.
       const stationIds = (await db.station.findMany({ where: { code: { startsWith: prefix.toUpperCase() } }, select: { id: true } })).map(s => s.id);
@@ -41,6 +42,7 @@ export async function adminFixture() {
       await db.alert.deleteMany({ where: { stationId: { in: stationIds } } });
       await db.cameraEvent.deleteMany({ where: { cameraSessionId: { in: cameraIds } } });
       await db.cameraSession.deleteMany({ where: { id: { in: cameraIds } } });
+      await db.ingestInstallation.deleteMany({ where: { id: { in: installationIds } } });
       await db.trackedUser.deleteMany({ where: { id: { in: trackedIds } } });
       await db.auditLog.deleteMany({ where: { OR: [{ actorAdminUserId: { in: userIds } }, { stationId: { in: stationIds } }] } });
       await db.adminSession.deleteMany({ where: { adminUserId: { in: userIds } } });

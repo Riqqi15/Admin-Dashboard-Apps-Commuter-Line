@@ -50,7 +50,8 @@ async function main() {
       for (const [username, secret, stationId] of [[variables.stationSecurityUsername, variables.stationSecurityPassword, station.id], [variables.otherStationSecurityUsername, variables.otherStationSecurityPassword, other.id]]) {
         await db.adminUser.create({ data: { username, passwordHash: await hashPassword(secret), role: 'STATION_SECURITY', stationId, mustChangePassword: false } });
       }
-      for (const item of collection.item[5].item) {
+      // Session bodies get a run-owned externalUserId so cleanup below only removes this run's passengers.
+      for (const item of [...collection.item[5].item, ...collection.item[11].item.filter(request => request.request.body?.raw.includes('externalUserId'))]) {
         const body = JSON.parse(item.request.body.raw);
         body.externalUserId = prefix + '.mobile';
         item.request.body.raw = JSON.stringify(body);
@@ -72,6 +73,7 @@ async function main() {
     const requests = camera ? [
       copy('Check API Health'), copy('Check Liveness'), copy('Check Database Connection'), copy('Login as Super Admin'), copy('Get Current User'),
       ...collection.item.slice(5, 7).flatMap(folder => structuredClone(folder.item)), copy('List Alerts'), copy('List Alerts by Status'), copy('Get Alert Details'),
+      ...structuredClone(collection.item[11].item),
       copy('Logout', 'Logout as Super Admin'), copy('Login as Station A Security'), copy('Allow Own Station Alert Access'),
       copy('Claim Alert'), copy('Resolve Alert'), copy('Logout', 'Logout as Station A Security'), copy('Login as Station B Security'),
       copy('Deny Cross-Station Alert Access'), copy('Deny Cross-Station Alert Update'), copy('Logout', 'Logout as Station B Security'),
@@ -87,16 +89,19 @@ async function main() {
       environment, reporters: ['cli'], timeoutRequest: 5000, bail: true,
     }, (error, summary) => error ? reject(error) : resolveRun(summary)));
     if (!result || result.run.failures.length || result.run.stats.requests.total !== requests.length) throw new Error('API workflow failed');
-    console.log('PASS: ' + requests.length + ' real HTTP requests; ' + (camera ? 'camera session/event idempotency, failure threshold, scoped alert detail, claim/resolve and cross-station denial.' : 'temporary passwords, station/staff management, scoped access, CSRF propagation and logout.') + ' Fixtures are removed below.');
+    console.log('PASS: ' + requests.length + ' real HTTP requests; ' + (camera ? 'camera session/event idempotency, failure threshold, scoped alert detail, mobile installation register/revoke, claim/resolve and cross-station denial.' : 'temporary passwords, station/staff management, scoped access, CSRF propagation and logout.') + ' Fixtures are removed below.');
   } finally {
     if (server.listening) await new Promise(resolveClose => server.close(resolveClose));
     // Fixture ownership is a random per-run prefix; seed/demo accounts are never modified.
     const stations = (await db.station.findMany({ where: { code: { startsWith: prefix.toUpperCase() } }, select: { id: true } })).map(row => row.id);
     const users = (await db.adminUser.findMany({ where: { username: { startsWith: prefix } }, select: { id: true } })).map(row => row.id);
-    const sessions = (await db.cameraSession.findMany({ where: { stationId: { in: stations } }, select: { id: true } })).map(row => row.id);
+    const sessionRows = await db.cameraSession.findMany({ where: { stationId: { in: stations } }, select: { id: true, installationId: true } });
+    const sessions = sessionRows.map(row => row.id);
+    const installations = sessionRows.flatMap(row => row.installationId ? [row.installationId] : []);
     await db.alert.deleteMany({ where: { stationId: { in: stations } } });
     await db.cameraEvent.deleteMany({ where: { cameraSessionId: { in: sessions } } });
     await db.cameraSession.deleteMany({ where: { id: { in: sessions } } });
+    await db.ingestInstallation.deleteMany({ where: { id: { in: installations } } });
     await db.trackedUser.deleteMany({ where: { externalUserId: { startsWith: prefix } } });
     await db.auditLog.deleteMany({ where: { OR: [{ actorAdminUserId: { in: users } }, { stationId: { in: stations } }] } });
     await db.adminSession.deleteMany({ where: { adminUserId: { in: users } } });

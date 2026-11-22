@@ -13,6 +13,7 @@ const mountedRoutes = [
   'post /api/v1/auth/login', 'get /api/v1/auth/me', 'post /api/v1/auth/logout', 'post /api/v1/auth/change-password',
   'get /api/v1/stations', 'post /api/v1/stations', 'patch /api/v1/stations/{id}',
   'get /api/v1/staff', 'post /api/v1/staff', 'patch /api/v1/staff/{id}', 'post /api/v1/staff/{id}/reset-password',
+  'post /api/v1/installations', 'get /api/v1/installations', 'post /api/v1/installations/{id}/revoke',
   'post /api/v1/ingest/sessions', 'post /api/v1/ingest/events',
   'get /api/v1/alerts', 'get /api/v1/alerts/stream', 'get /api/v1/alerts/{id}', 'patch /api/v1/alerts/{id}/acknowledge', 'patch /api/v1/alerts/{id}/resolve',
   'get /api/v1/dashboard/summary', 'get /api/v1/analytics/usage', 'get /api/v1/audit-logs',
@@ -67,10 +68,11 @@ describe('OpenAPI document', () => {
     expect(body.components.securitySchemes.sessionCookie).toMatchObject({ in: 'cookie', name: 'admin_session' });
     expect(body.components.securitySchemes.csrfToken).toMatchObject({ in: 'header', name: 'X-CSRF-Token' });
     expect(body.components.securitySchemes.ingestKey).toMatchObject({ in: 'header', name: 'X-Ingest-Key' });
+    expect(body.components.securitySchemes.installationToken).toMatchObject({ type: 'http', scheme: 'bearer' });
     for (const [path, item] of Object.entries(body.paths as Record<string, Record<string, { security?: Array<Record<string, unknown>> }>>)) {
       for (const method of ['post', 'patch']) {
         const operation = item[method];
-        if (!operation || path === '/api/v1/auth/login' || path.startsWith('/api/v1/ingest/')) continue;
+        if (!operation || path === '/api/v1/auth/login' || path === '/api/v1/installations' || path.startsWith('/api/v1/ingest/')) continue;
         expect(operation.security?.[0], `${method} ${path} security`).toHaveProperty('csrfToken');
       }
     }

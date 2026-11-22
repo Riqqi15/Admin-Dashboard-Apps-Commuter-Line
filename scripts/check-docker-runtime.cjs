@@ -13,11 +13,11 @@ for (const path of ['.env', '.env.seed.local', '.git', '.local', 'prisma/seed.ts
 }
 const prisma = createPrisma(process.env.DATABASE_URL);
 (async () => {
-  const models = ['station', 'adminUser', 'adminSession', 'trackedUser', 'cameraSession', 'cameraEvent', 'alert', 'auditLog', 'dailyUsageStat'];
+  const models = ['station', 'adminUser', 'adminSession', 'trackedUser', 'cameraSession', 'cameraEvent', 'alert', 'auditLog', 'dailyUsageStat', 'ingestInstallation'];
   for (const model of models) assert.ok((await prisma[model].count()) >= 0);
   const hash = await argon.hash('runtime-check-only', { type: argon.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1 });
   assert.equal(await argon.verify(hash, 'runtime-check-only'), true);
-  console.log('PASS: Linux API is non-root; no secrets/dev tooling in filesystem; 9 PostgreSQL models readable; Argon2id works.');
+  console.log('PASS: Linux API is non-root; no secrets/dev tooling in filesystem; 10 PostgreSQL models readable; Argon2id works.');
 })().catch(() => { console.error('Container runtime check failed (details hidden)'); process.exitCode = 1; }).finally(() => prisma.$disconnect());
 `;
 const runtime = spawnSync('docker', ['compose', 'exec', '-T', 'api', 'node'], {

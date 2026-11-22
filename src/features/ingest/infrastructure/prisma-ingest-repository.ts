@@ -22,7 +22,7 @@ export const prismaIngestRepository = (db: Tx): IngestRepository => ({
     await db.trackedUser.update({ where: { id }, data: { lastSeenAt, expiresAt } });
   },
 
-  createSession: input => db.cameraSession.create({ data: { ...input, source: 'SIMULATOR' } }),
+  createSession: input => db.cameraSession.create({ data: input }),
 
   async hadSessionOnDay(stationId, trackedUserId, excludeSessionId, day) {
     const row = await db.cameraSession.findFirst({

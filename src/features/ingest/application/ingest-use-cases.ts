@@ -8,7 +8,7 @@ import { DAY_MS, utcDay } from '../../../shared/domain/time';
 import { failureState } from '../../alerts/domain/alert-state';
 import type { AlertEvent } from '../../alerts/domain/alert-event';
 import type { AlertNotifier } from '../../alerts/application/ports';
-import { assertFresh, assertSimulatorSource, idempotencyConflict, type EventInput, type SessionInput } from '../domain/ingest-rules';
+import { assertClaimedSource, assertFresh, assertOwnsSession, idempotencyConflict, type EventInput, type IngestPrincipal, type SessionInput } from '../domain/ingest-rules';
 import type { IngestRepository, PayloadFingerprint, StoredSession } from './ports';
 
 export type IngestRepositories = { ingest: IngestRepository; audit: AuditTrail; usage: DailyUsage };
@@ -20,18 +20,19 @@ const publicSession = (session: StoredSession) => ({
 
 export function ingestUseCases(uow: UnitOfWork<IngestRepositories>, cipher: PiiCipher, fingerprint: PayloadFingerprint, ids: IdGenerator, notifier: AlertNotifier) {
   return {
-    async session(input: SessionInput) {
+    async session(principal: IngestPrincipal, input: SessionInput) {
       const now = new Date();
+      assertClaimedSource(principal, input.source);
       assertFresh(input.startedAt, now);
       const payloadFingerprint = fingerprint.of('session', {
         externalSessionId: input.externalSessionId, externalUserId: input.externalUserId, displayName: input.displayName,
-        phone: input.phone ?? null, stationId: input.stationId, stationConfirmed: true, startedAt: input.startedAt.toISOString(), source: 'SIMULATOR',
+        phone: input.phone ?? null, stationId: input.stationId, stationConfirmed: true, startedAt: input.startedAt.toISOString(), source: input.source,
       });
       return uow.run(async ({ ingest, usage }) => {
         await ingest.lockIdentifier('session', input.externalSessionId);
         const existing = await ingest.findSessionByExternalId(input.externalSessionId);
         if (existing) {
-          assertSimulatorSource(existing.source);
+          assertOwnsSession(principal, existing);
           if (existing.payloadFingerprint !== payloadFingerprint) throw idempotencyConflict();
           return { created: false, data: publicSession(existing) };
         }
@@ -49,14 +50,14 @@ export function ingestUseCases(uow: UnitOfWork<IngestRepositories>, cipher: PiiC
           lastSeenAt: now, expiresAt,
         };
         const user = prior ? await ingest.updateTrackedUser(userId, snapshot) : await ingest.createTrackedUser(userId, input.externalUserId, snapshot);
-        const session = await ingest.createSession({ externalSessionId: input.externalSessionId, payloadFingerprint, trackedUserId: user.id, stationId: station.id, startedAt: input.startedAt, expiresAt });
+        const session = await ingest.createSession({ externalSessionId: input.externalSessionId, payloadFingerprint, trackedUserId: user.id, stationId: station.id, source: principal.source, installationId: principal.source === 'MOBILE' ? principal.installationId : null, startedAt: input.startedAt, expiresAt });
         const sawUserToday = await ingest.hadSessionOnDay(station.id, user.id, session.id, utcDay(input.startedAt));
         await usage.increment(station.id, input.startedAt, { sessionCount: 1, uniqueUserCount: sawUserToday ? 0 : 1 });
         return { created: true, data: publicSession(session) };
       });
     },
 
-    async event(input: EventInput) {
+    async event(principal: IngestPrincipal, input: EventInput) {
       const now = new Date();
       assertFresh(input.occurredAt, now);
       const payloadFingerprint = fingerprint.of('event', {
@@ -68,7 +69,7 @@ export function ingestUseCases(uow: UnitOfWork<IngestRepositories>, cipher: PiiC
         await ingest.lockIdentifier('event', input.eventId);
         const existing = await ingest.findEventById(input.eventId);
         if (existing) {
-          assertSimulatorSource(existing.cameraSession.source);
+          assertOwnsSession(principal, existing.cameraSession);
           if (existing.payloadFingerprint !== payloadFingerprint) throw idempotencyConflict();
           return {
             created: false, notification: undefined as AlertEvent | undefined,
@@ -80,7 +81,7 @@ export function ingestUseCases(uow: UnitOfWork<IngestRepositories>, cipher: PiiC
         await ingest.lockStationShared(candidate.stationId);
         await ingest.lockSessionForUpdate(candidate.id);
         const session = await ingest.findSessionForEvent(candidate.id);
-        assertSimulatorSource(session.source);
+        assertOwnsSession(principal, session);
         if (!session.station.isActive) throw new AppError(400, 'STATION_INACTIVE', 'Station is inactive');
         if (session.expiresAt <= now) throw new AppError(410, 'SESSION_EXPIRED', 'Camera session has expired');
         if (session.endedAt) throw new AppError(409, 'SESSION_CLOSED', 'Camera session has ended');

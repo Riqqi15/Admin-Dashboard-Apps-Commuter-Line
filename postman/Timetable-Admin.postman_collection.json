@@ -1837,6 +1837,344 @@
           ]
         }
       ]
+    },
+    {
+      "name": "12 Mobile Installations",
+      "item": [
+        {
+          "name": "Register Installation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}{{apiPath}}/installations",
+            "description": "Open endpoint (20 per hour per IP). Returns the installation token once; the server stores only its hash. Never log or share the token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const registered = pm.response.json().data;",
+                  "pm.test(\"Token shown once\", () => pm.expect(registered.token).to.match(/^[0-9a-f]{64}$/));",
+                  "pm.environment.set(\"installationId\", registered.installationId);",
+                  "pm.environment.set(\"installationToken\", registered.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Mobile Camera Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{installationToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{apiPath}}/ingest/sessions",
+            "description": "Bearer installation token with source MOBILE. The session belongs to this installation only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalSessionId\": \"{{mobileSessionId}}\",\n  \"externalUserId\": \"capstone-demo-mobile\",\n  \"displayName\": \"Pengguna Mobile Demo\",\n  \"phone\": \"081234567890\",\n  \"stationId\": \"{{stationId}}\",\n  \"stationConfirmed\": true,\n  \"startedAt\": \"{{mobileSessionStartedAt}}\",\n  \"source\": \"MOBILE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"mobileSessionId\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.environment.set(\"mobileSessionStartedAt\", new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success response\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record Mobile Camera Failure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{installationToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{apiPath}}/ingest/events",
+            "description": "CAMERA_INIT_FAILED from the installation that owns the session creates an alert for the session station.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{$guid}}\",\n  \"externalSessionId\": \"{{mobileSessionId}}\",\n  \"type\": \"CAMERA_INIT_FAILED\",\n  \"errorCode\": \"CAMERA_UNAVAILABLE\",\n  \"occurredAt\": \"{{mobileEventAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"mobileEventAt\", new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Alert created\", () => pm.expect(pm.response.json().data.alertId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Invalid Installation Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer 0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ],
+            "url": "{{baseUrl}}{{apiPath}}/ingest/sessions",
+            "description": "Unknown tokens are rejected and never fall back to the simulator key.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalSessionId\": \"{{mobileSessionId}}\",\n  \"externalUserId\": \"capstone-demo-mobile\",\n  \"displayName\": \"Pengguna Mobile Demo\",\n  \"phone\": \"081234567890\",\n  \"stationId\": \"{{stationId}}\",\n  \"stationConfirmed\": true,\n  \"startedAt\": \"{{mobileSessionStartedAt}}\",\n  \"source\": \"MOBILE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Installation token error\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_INSTALLATION_TOKEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Installations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{apiPath}}/installations",
+            "description": "Super Admin only. Lists installations with session counts; the token is never returned."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const listed = pm.response.json().data.items;",
+                  "const mine = listed.find(item => item.id === pm.environment.get(\"installationId\"));",
+                  "pm.test(\"Installation listed with its session\", () => pm.expect(mine && mine.sessionCount).to.eql(1));",
+                  "pm.test(\"No token in list\", () => pm.expect(JSON.stringify(listed)).to.not.include(pm.environment.get(\"installationToken\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke Installation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{apiPath}}/installations/{{installationId}}/revoke",
+            "description": "Super Admin only; idempotent. After this the installation token stops working.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Revoked\", () => pm.expect(pm.response.json().data.revoked).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Revoked Installation Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{installationToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}{{apiPath}}/ingest/sessions",
+            "description": "A revoked installation cannot send anything anymore.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalSessionId\": \"{{mobileSessionId}}\",\n  \"externalUserId\": \"capstone-demo-mobile\",\n  \"displayName\": \"Pengguna Mobile Demo\",\n  \"phone\": \"081234567890\",\n  \"stationId\": \"{{stationId}}\",\n  \"stationConfirmed\": true,\n  \"startedAt\": \"{{mobileSessionStartedAt}}\",\n  \"source\": \"MOBILE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Installation token error\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_INSTALLATION_TOKEN\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

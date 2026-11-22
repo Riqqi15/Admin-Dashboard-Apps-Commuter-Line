@@ -4,6 +4,7 @@ import { changePasswordSchema, loginSchema } from '../../auth/presentation/auth.
 import { createStaffSchema, resetPasswordSchema, updateStaffSchema } from '../../staff/presentation/staff.schema';
 import { createStationSchema, updateStationSchema } from '../../stations/presentation/station.schema';
 import { eventSchema, sessionSchema } from '../../ingest/presentation/ingest.schema';
+import { registerSchema } from '../../installations/presentation/installation.schema';
 import { acknowledgeSchema, alertQuery, resolveSchema } from '../../alerts/presentation/alert.schema';
 import { summaryQuery, usageQuery } from '../../analytics/presentation/analytics.schema';
 import { auditQuery } from '../../audit/presentation/audit.schema';
@@ -33,7 +34,7 @@ const errors = (...codes: Array<'400' | '401' | '403' | '404' | '409' | '410' | 
 
 const session = [{ sessionCookie: [] }];
 const sessionWithCsrf = [{ sessionCookie: [], csrfToken: [] }];
-const ingest = [{ ingestKey: [] }];
+const ingest = [{ ingestKey: [] }, { installationToken: [] }];
 const read = (tag: string, summary: string, extra: Operation = {}): Operation => ({
   tags: [tag], summary, security: session, responses: { ...ok(summary), ...errors('400', '401', '403') }, ...extra,
 });
@@ -61,7 +62,7 @@ function build() {
       description: 'Backend-only API for monitoring Camera Assist usage and handling camera failure alerts per station. Available only outside production.',
     },
     servers: [{ url: '/' }],
-    tags: ['Health', 'Auth', 'Stations', 'Staff', 'Ingest', 'Alerts', 'Analytics', 'Audit', 'Docs'].map(name => ({ name })),
+    tags: ['Health', 'Auth', 'Stations', 'Staff', 'Installations', 'Ingest', 'Alerts', 'Analytics', 'Audit', 'Docs'].map(name => ({ name })),
     paths: {
       '/health': { get: { tags: ['Health'], summary: 'Liveness (no database query)', security: [], responses: ok('Process is alive') } },
       '/health/live': { get: { tags: ['Health'], summary: 'Liveness (no database query)', security: [], responses: ok('Process is alive') } },
@@ -98,9 +99,21 @@ function build() {
         parameters: idPath, requestBody: body(resetPasswordSchema), responses: { ...ok('Password reset'), ...errors('400', '401', '403', '404') },
       }) },
 
+      '/api/v1/installations': {
+        post: {
+          tags: ['Installations'], summary: 'Register an app installation; returns its bearer token once (open, 20 per hour per IP)', security: [],
+          requestBody: { required: false, content: { 'application/json': { schema: jsonSchema(registerSchema) } } },
+          responses: { ...ok('Installation registered; data.installationId and data.token (shown only now)', '201'), ...errors('400', '413', '429') },
+        },
+        get: read('Installations', 'List installations with session counts, newest first (Super Admin)', { parameters: query(listQuery.omit({ stationId: true })) }),
+      },
+      '/api/v1/installations/{id}/revoke': { post: mutate('Installations', 'Revoke an installation so its token stops working; idempotent (Super Admin)', {
+        parameters: idPath, responses: { ...ok('Installation revoked'), ...errors('400', '401', '403', '404') },
+      }) },
+
       '/api/v1/ingest/sessions': { post: {
-        tags: ['Ingest'], summary: 'Create a confirmed camera session (simulator only; idempotent by externalSessionId)', security: ingest,
-        requestBody: body(sessionSchema, { externalSessionId: '6f1c2b0e-8f7a-4c1e-9a52-2d6f3c1b9e01', externalUserId: 'mobile-user-id', displayName: 'Nama pengguna', phone: '081234567890', stationId: '2b7e1c3a-5d4f-4e6a-8b9c-0d1e2f3a4b5c', stationConfirmed: true, startedAt: '2026-10-28T08:00:00Z', source: 'SIMULATOR' }),
+        tags: ['Ingest'], summary: 'Create a confirmed camera session (simulator key, or installation token with source MOBILE; idempotent by externalSessionId)', security: ingest,
+        requestBody: body(sessionSchema, { externalSessionId: '6f1c2b0e-8f7a-4c1e-9a52-2d6f3c1b9e01', externalUserId: 'mobile-user-id', displayName: 'Nama pengguna', phone: '081234567890', stationId: '2b7e1c3a-5d4f-4e6a-8b9c-0d1e2f3a4b5c', stationConfirmed: true, startedAt: '2026-10-28T08:00:00Z', source: 'MOBILE' }),
         responses: { ...ok('Session created', '201'), ...ok('Identical replay'), ...errors('400', '401', '403', '404', '409', '413', '429', '501', '503') },
       } },
       '/api/v1/ingest/events': { post: {
@@ -133,7 +146,8 @@ function build() {
       securitySchemes: {
         sessionCookie: { type: 'apiKey', in: 'cookie', name: 'admin_session', description: 'Opaque session cookie set by POST /api/v1/auth/login' },
         csrfToken: { type: 'apiKey', in: 'header', name: 'X-CSRF-Token', description: 'Required on every cookie-authenticated mutation' },
-        ingestKey: { type: 'apiKey', in: 'header', name: 'X-Ingest-Key', description: 'Development simulator key; production ingest is not configured' },
+        ingestKey: { type: 'apiKey', in: 'header', name: 'X-Ingest-Key', description: 'Development simulator key; not accepted in production' },
+        installationToken: { type: 'http', scheme: 'bearer', description: 'Per-installation token from POST /api/v1/installations; only its hash is stored and Super Admin can revoke it' },
       },
       schemas: {
         Success: { type: 'object', required: ['success', 'data'], properties: { success: { const: true }, data: {} } },

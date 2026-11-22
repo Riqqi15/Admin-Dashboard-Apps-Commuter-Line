@@ -19,6 +19,9 @@ import { authUseCases } from './features/auth/application/auth-use-cases';
 import { prismaAuthRepository } from './features/auth/infrastructure/prisma-auth-repository';
 import { authRouter } from './features/auth/presentation/auth.router';
 import { requireSession } from './features/auth/presentation/require-session';
+import { installationUseCases } from './features/installations/application/installation-use-cases';
+import { prismaInstallationRepository } from './features/installations/infrastructure/prisma-installation-repository';
+import { installationRouter } from './features/installations/presentation/installation.router';
 import { openApiDocument } from './features/docs/presentation/openapi';
 import { ingestUseCases } from './features/ingest/application/ingest-use-cases';
 import { hmacPayloadFingerprint } from './features/ingest/infrastructure/hmac-payload-fingerprint';
@@ -68,13 +71,19 @@ function mountApi(app: express.Express, database: PrismaClient, config: Env) {
     unitOfWork(tx => ({ ingest: prismaIngestRepository(tx), audit: prismaAuditTrail(tx), usage: prismaDailyUsage(tx) })),
     cipher, hmacPayloadFingerprint(config.SESSION_PEPPER), uuidIdGenerator, alertStream,
   );
+  const installations = installationUseCases(
+    prismaInstallationRepository(database),
+    unitOfWork(tx => ({ installations: prismaInstallationRepository(tx), audit: prismaAuditTrail(tx) })),
+    tokens, uuidIdGenerator,
+  );
   const analytics = analyticsUseCases(prismaAnalyticsReader(database));
   const audit = auditUseCases(prismaAuditReader(database));
 
   app.use('/api/v1/auth', authRouter(auth, guards, tokens, config));
   app.use('/api/v1/stations', stationRouter(stations, guards));
   app.use('/api/v1/staff', staffRouter(staff, guards));
-  app.use('/api/v1/ingest', ingestRouter(ingest, config));
+  app.use('/api/v1/ingest', ingestRouter(ingest, config, token => installations.authenticate(token)));
+  app.use('/api/v1/installations', installationRouter(installations, guards));
   app.use('/api/v1/alerts', alertRouter(alerts, alertStream, guards, actor => auth.stillCurrent(actor)));
   app.use('/api/v1', analyticsRouter(analytics, guards));
   app.use('/api/v1/audit-logs', auditRouter(audit, guards));

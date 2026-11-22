@@ -6,7 +6,7 @@ export const sessionSchema = z.strictObject({
   externalSessionId: uuid, externalUserId: z.string().trim().min(1).max(100).regex(/^[^\u0000-\u001f\u007f]+$/u),
   displayName: z.string().trim().min(1).max(120).regex(/^[^\u0000-\u001f\u007f]+$/u),
   phone: z.string().trim().min(6).max(32).regex(/^\+?[0-9][0-9 ()-]+$/).optional(),
-  stationId: uuid, stationConfirmed: z.literal(true), startedAt: timestamp, source: z.literal('SIMULATOR'),
+  stationId: uuid, stationConfirmed: z.literal(true), startedAt: timestamp, source: z.enum(['SIMULATOR', 'MOBILE']),
 });
 export const eventSchema = z.strictObject({
   eventId: uuid, externalSessionId: uuid,

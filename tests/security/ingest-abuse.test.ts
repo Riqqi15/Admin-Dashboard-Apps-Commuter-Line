@@ -11,12 +11,12 @@ beforeAll(async () => { f = await adminFixture(); });
 afterAll(async () => { if (f) await f.cleanup(); });
 
 describe('Ingest trust boundary', () => {
-  it('requires a key, rejects media/unknown fields, mobile source and inactive stations', async () => {
+  it('requires a key, rejects media/unknown fields, a mobile source claim and inactive stations', async () => {
     const input = sessionPayload(f);
     expectError(await request(f.app).post('/api/v1/ingest/sessions').send(input), 401, 'INVALID_INGEST_KEY');
     expectError(await request(f.app).post('/api/v1/ingest/sessions').set('X-Ingest-Key', 'wrong-key').send(input), 401, 'INVALID_INGEST_KEY');
     for (const fields of [{ image: 'base64' }, { video: 'base64' }, { role: 'SUPER_ADMIN' }]) expectError(await ingestSession(f, { ...input, ...fields }), 400, 'VALIDATION_ERROR');
-    expectError(await ingestSession(f, { ...input, source: 'MOBILE' }), 501, 'MOBILE_INGEST_UNSUPPORTED');
+    expectError(await ingestSession(f, { ...input, source: 'MOBILE' }), 403, 'INGEST_SOURCE_MISMATCH');
     await f.db.station.update({ where: { id: f.stationB.id }, data: { isActive: false } });
     expectError(await ingestSession(f, { ...input, stationId: f.stationB.id }), 400, 'STATION_INACTIVE');
     await f.db.station.update({ where: { id: f.stationB.id }, data: { isActive: true } });

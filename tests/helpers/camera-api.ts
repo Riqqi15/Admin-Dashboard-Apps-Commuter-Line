@@ -8,6 +8,16 @@ export function sessionPayload(f: Fixture, overrides: Record<string, unknown> = 
 }
 export const ingestSession = (f: Fixture, body: object) => request(f.app).post('/api/v1/ingest/sessions').set('X-Ingest-Key', f.config.SIMULATOR_INGEST_KEY!).send(body);
 export const ingestEvent = (f: Fixture, externalSessionId: string, type = 'ANALYSIS_FAILED', overrides: Record<string, unknown> = {}) => request(f.app).post('/api/v1/ingest/events').set('X-Ingest-Key', f.config.SIMULATOR_INGEST_KEY!).send({ eventId: randomUUID(), externalSessionId, type, ...(type.endsWith('FAILED') ? { errorCode: 'VISION_TIMEOUT' } : {}), occurredAt: new Date().toISOString(), ...overrides });
+// Registers a fresh app installation and remembers it so the fixture can clean it up.
+export async function registerInstallation(f: Fixture, app = f.app) {
+  const response = await request(app).post('/api/v1/installations');
+  if (response.status !== 201) throw new Error('Installation registration failed: HTTP ' + response.status);
+  f.installationIds.push(response.body.data.installationId);
+  return { id: response.body.data.installationId as string, token: response.body.data.token as string };
+}
+export const mobileSession = (f: Fixture, token: string, body: object) => request(f.app).post('/api/v1/ingest/sessions').set('Authorization', 'Bearer ' + token).send(body);
+export const mobileEvent = (f: Fixture, token: string, externalSessionId: string, type = 'CAMERA_INIT_FAILED') => request(f.app).post('/api/v1/ingest/events').set('Authorization', 'Bearer ' + token)
+  .send({ eventId: randomUUID(), externalSessionId, type, ...(type.endsWith('FAILED') ? { errorCode: 'CAMERA_UNAVAILABLE' } : {}), occurredAt: new Date().toISOString() });
 export async function alertFixture(f: Fixture, overrides: Record<string, unknown> = {}) {
   const input = sessionPayload(f, overrides);
   const created = await ingestSession(f, input);
