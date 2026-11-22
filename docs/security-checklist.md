@@ -55,8 +55,8 @@ Bukti database: constraint `admin_users_role_station_check` mencegah akun petuga
 - [x] 'event_id' dan 'external_session_id' unik; UUID dinormalisasi dan advisory lock melindungi ID baru. Bukti: `tests/integration/ingest.test.ts`.
 - [x] Timestamp di luar +/-5 menit, termasuk replay duplikat, ditolak. Event sebelum sesi/event terakhir ditolak. Bukti: `tests/security/ingest-abuse.test.ts`.
 - [x] Request duplikat idempotent; payload berbeda untuk ID sama ditolak, termasuk lintas sesi/stasiun. Bukti: tes ingest.
-- [x] Simulator key hanya tersedia pada development/test; production dan MOBILE belum dibuka. Perbandingan digest constant-time. Bukti: `src/features/ingest/presentation/ingest-auth.ts`, tes ingest-abuse/env.
-- [ ] Kredensial production tidak ditanam dalam mobile/frontend bundle. Ingest production sengaja belum dibuka (501, `src/features/ingest/presentation/ingest-auth.ts`) dan belum ada integrasi mobile; jaminan ini baru dapat dibuktikan setelah mekanisme token tepercaya ditetapkan.
+- [x] Simulator key hanya tersedia pada development/test dan tertutup di production (501). Perbandingan digest constant-time. Aplikasi mobile memakai token per instalasi (HMAC saja yang disimpan, dapat dicabut, sesi terikat ke instalasi pembuatnya). Bukti: `src/features/ingest/presentation/ingest-auth.ts`, `tests/integration/installations.test.ts`, tes ingest-abuse/env.
+- [x] Tidak ada secret bersama yang ditanam dalam mobile/frontend bundle: key simulator ditolak di production, dan token dibuat server per instalasi saat pendaftaran. Bukti: `tests/integration/installations.test.ts`. Risiko sisa: pendaftaran terbuka tanpa app attestation, sehingga klien palsu tetap dapat mendaftar (dibatasi 20/jam/IP, 60 request/menit/instalasi, dan dapat dicabut). Aplikasi mobile milik dosen belum memakai kontrak ini.
 - [x] Rate limit ingest 60/menit per sumber+IP dan log metadata tersedia; belum ada monitoring/alert operasional deployment. Bukti: tes ingest-abuse dan HTTP baseline. Store masih per proses.
 
 ## PII, logging, dan error

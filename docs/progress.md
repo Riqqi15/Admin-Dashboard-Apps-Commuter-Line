@@ -1,5 +1,11 @@
 # Progress backend — 26 November 2026
 
+## Ingest mobile tepercaya: token per instalasi
+
+- Aplikasi mobile mendaftar lewat `POST /installations` dan mendapat token Bearer sendiri (hanya HMAC yang disimpan). Token dapat dicabut Super Admin (`POST /installations/:id/revoke`, audit `INSTALLATION_REVOKED`); sesi terikat ke instalasi pembuatnya dan `source` payload harus cocok dengan kredensial. Key simulator tetap tertutup di production.
+- Migration `add_ingest_installations` (tabel `ingest_installations`, kolom `camera_sessions.installation_id`). Fitur baru `src/features/installations/` mengikuti layer yang sama.
+- Verifikasi: 136 tes pada 27 file, Postman validate 49 request, Newman admin 25 request/61 asersi dan kamera 31 request/83 asersi lulus. Risiko sisa: pendaftaran terbuka tanpa app attestation (lihat threat model TM-003).
+
 ## Sprint hardening: retensi terjadwal, clean architecture, audit login
 
 - Retensi berjalan otomatis sebagai service Compose `retention`: satu transaksi, advisory lock, `--dry-run` yang sama persis dengan run nyata, audit `RETENTION_RUN` berisi jumlah. Log worker kini hanya satu baris JSON akhir (log per langkah dihapus).

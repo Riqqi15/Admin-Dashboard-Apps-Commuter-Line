@@ -81,6 +81,15 @@ Kolom `last_seen_at` pada sesi admin dihapus (migration `drop_admin_session_last
 | 'first_seen_at', 'last_seen_at' | timestamptz | Wajib |
 | 'expires_at' | timestamptz | Default 7 hari dari aktivitas terakhir |
 
+### 'ingest_installations'
+
+| Kolom | Tipe | Aturan |
+|---|---|---|
+| 'id' | UUID | Primary key |
+| 'token_hash' | char(64) | Unik; HMAC token Bearer, token mentah tidak disimpan |
+| 'created_at' | timestamptz | Waktu pendaftaran |
+| 'revoked_at' | timestamptz | Null selama aktif; terisi saat dicabut Super Admin |
+
 ### 'camera_sessions'
 
 | Kolom | Tipe | Aturan |
@@ -89,6 +98,7 @@ Kolom `last_seen_at` pada sesi admin dihapus (migration `drop_admin_session_last
 | 'external_session_id' | UUID | Unik/idempotent |
 | 'payload_fingerprint' | char(64) | Pembanding payload untuk idempotency; diisi saat ingest |
 | 'tracked_user_id' | UUID | Foreign key |
+| 'installation_id' | UUID | Foreign key nullable ke 'ingest_installations'; terisi untuk sesi MOBILE, null untuk simulator |
 | 'station_id' | UUID | Foreign key |
 | 'source' | 'IngestSource' | Wajib |
 | 'status' | 'CameraSessionStatus' | Default ACTIVE |

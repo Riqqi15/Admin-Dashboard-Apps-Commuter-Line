@@ -41,8 +41,16 @@ erDiagram
         timestamptz expires_at
     }
 
+    INGEST_INSTALLATIONS {
+        uuid id PK
+        char token_hash UK
+        timestamptz created_at
+        timestamptz revoked_at
+    }
+
     CAMERA_SESSIONS {
         uuid id PK
+        uuid installation_id FK
         uuid external_session_id UK
         char payload_fingerprint
         int consecutive_failures
@@ -116,6 +124,7 @@ erDiagram
     ADMIN_USERS ||--o{ ADMIN_SESSIONS : "owns"
     STATIONS ||--o{ CAMERA_SESSIONS : "scopes"
     TRACKED_USERS ||--o{ CAMERA_SESSIONS : "starts"
+    INGEST_INSTALLATIONS o|--o{ CAMERA_SESSIONS : "sends"
     CAMERA_SESSIONS ||--o{ CAMERA_EVENTS : "contains"
     CAMERA_SESSIONS o|--o| ALERTS : "triggers until retention"
     STATIONS ||--o{ ALERTS : "receives"

@@ -43,7 +43,7 @@ Kredensial acak hanya berada di memori; cookie dikelola Newman. Fixture memakai 
 
 ## Workflow kamera sampai bantuan selesai
 
-`npm run postman:camera` membangun source dan menjalankan **24 request HTTP nyata / 68 assertion** melalui Newman:
+`npm run postman:camera` membangun source dan menjalankan **31 request HTTP nyata / 83 assertion** melalui Newman:
 
 1. Health, database, login dan profil Super Admin.
 2. Buat sesi simulator dan ulangi payload yang sama: ID sesi tetap sama.
@@ -52,6 +52,8 @@ Kredensial acak hanya berada di memori; cookie dikelola Newman. Fixture memakai 
 5. Baca daftar/detail, logout lalu login petugas stasiun A.
 6. Petugas A mengambil alert lalu menyelesaikannya dengan catatan.
 7. Petugas B ditolak saat membaca atau mengubah alert stasiun A (404).
+
+Folder **12 Mobile Installations** (dijalankan Super Admin sebelum langkah 5): daftar instalasi, buat sesi MOBILE dengan token Bearer, kirim kegagalan kamera, tolak token palsu, lihat daftar, cabut, lalu token yang dicabut ditolak. Token disimpan di variabel `installationToken`; jangan dibagikan.
 
 Runner memakai key ingest serta kredensial acak di memori, port loopback sementara dan fixture sendiri. Sesi kamera/event/alert/pengguna fixture ikut dihapus setelah run; akun demo dan Environment pengguna tidak diubah.
 

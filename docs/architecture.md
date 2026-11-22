@@ -26,7 +26,7 @@ src/
 │   ├── infrastructure/     adapter: Prisma, locks, AES-GCM, Argon2id, HMAC, audit, daily usage
 │   └── presentation/       error handler, security headers, validasi, guard session/CSRF/role
 └── features/
-    └── <fitur>/            stations, staff, auth, alerts, ingest, analytics, audit, retention, docs
+    └── <fitur>/            stations, staff, auth, alerts, ingest, installations, analytics, audit, retention, docs
         ├── domain/         entitas dan aturan murni
         ├── application/    use case dan port milik fitur
         ├── infrastructure/ adapter Prisma / in-memory untuk port fitur
@@ -71,7 +71,8 @@ Penyimpangan yang disengaja dari bentuk "murni":
 | `stations` | list, create, update (termasuk aktif/nonaktif) | `StationRepository` | `prisma-station-repository` |
 | `staff` | list, create, update, resetPassword | `StaffRepository` | `prisma-staff-repository` |
 | `alerts` | list, detail, acknowledge, resolve (+ audit penolakan lintas stasiun) | `AlertRepository`, `ActorRepository`, `AlertNotifier`/`AlertStream` | `prisma-alert-repository`, `in-memory-alert-stream` |
-| `ingest` | proses event kamera idempoten, buat alert | `IngestRepository`, `PayloadFingerprint`, `IdGenerator` | `prisma-ingest-repository`, `hmac-payload-fingerprint` |
+| `ingest` | proses event kamera idempoten (simulator atau instalasi mobile), buat alert | `IngestRepository`, `PayloadFingerprint`, `IdGenerator` | `prisma-ingest-repository`, `hmac-payload-fingerprint` |
+| `installations` | daftar instalasi aplikasi, autentikasi token Bearer, list, cabut (audit `INSTALLATION_REVOKED`) | `InstallationRepository`, `TokenService` | `prisma-installation-repository` |
 | `analytics` | summary dan usage harian | `AnalyticsReader` | `prisma-analytics-reader` |
 | `audit` | daftar audit log | `AuditReader` | `prisma-audit-reader` |
 | `retention` | run retensi (dry-run atau sungguhan) | `RetentionStore` | `prisma-retention-store` |

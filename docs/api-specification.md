@@ -148,12 +148,20 @@ Aturan alert:
 - 'SESSION_ENDED': menutup sesi, bukan menutup alert.
 - Event yang lebih dari 5 menit atau lebih dari 5 menit di masa depan ditolak untuk mengurangi replay.
 
-Development menggunakan ingest key simulator. Production tidak boleh memakai secret statis di aplikasi mobile; mekanisme token tepercaya ditetapkan saat integrasi mobile dimulai.
+Development memakai ingest key simulator. Aplikasi mobile tidak boleh memegang secret statis, jadi tiap instalasi aplikasi mendaftar sendiri dan mendapat token Bearer sendiri:
+
+| Route | Akses | Hasil |
+|---|---|---|
+| POST `/installations` | Terbuka, 20 per jam per IP, body kosong `{}` | 201, `data.installationId` dan `data.token` (64 heksadesimal, hanya ditampilkan sekali; server menyimpan HMAC-nya) |
+| GET `/installations` | Super Admin | 200, `items` berisi `id`, `createdAt`, `revokedAt`, `sessionCount`; token tidak pernah dikembalikan |
+| POST `/installations/:id/revoke` | Super Admin + CSRF | 200, idempoten; token berhenti berlaku. Audit `INSTALLATION_REVOKED` (aktor, tanpa token) |
+
+Aplikasi mengirim `Authorization: Bearer <token>` dan `source: "MOBILE"` pada ingest. Token tidak dikenal, salah bentuk, atau sudah dicabut: 401 `INVALID_INSTALLATION_TOKEN` (tidak pernah jatuh ke key simulator). `source` pada payload harus cocok dengan kredensial (403 `INGEST_SOURCE_MISMATCH`), dan sebuah instalasi hanya dapat membaca/menulis sesi yang ia buat sendiri. Batas 60 request/menit berlaku per instalasi. Jalur ini berfungsi di production; key simulator tetap tertutup di production (501).
 
 Kontrak implementasi ingest (17 November):
 
-- Header `X-Ingest-Key` harus cocok dengan `SIMULATOR_INGEST_KEY` lokal. Key tidak ada/salah: 401; konfigurasi kosong: 503. Mode production dan sumber `MOBILE` belum didukung (501). Key simulator tidak boleh menulis sesi dengan sumber MOBILE (403).
-- Batas 60 request/menit per sumber SIMULATOR dan IP, satu proses. Body maksimal 16 KiB; field tambahan/media ditolak. UUID dinormalisasi lowercase sebelum penguncian dan fingerprint HMAC.
+- Header `X-Ingest-Key` harus cocok dengan `SIMULATOR_INGEST_KEY` lokal. Key tidak ada/salah: 401; konfigurasi kosong: 503; mode production: 501. Key simulator hanya untuk sumber `SIMULATOR` dan tidak boleh menulis sesi bersumber MOBILE (403); token instalasi sebaliknya (lihat tabel di atas).
+- Batas 60 request/menit per sumber SIMULATOR dan IP, atau per instalasi untuk MOBILE; satu proses. Body maksimal 16 KiB; field tambahan/media ditolak. UUID dinormalisasi lowercase sebelum penguncian dan fingerprint HMAC.
 - Sesi memerlukan stasiun aktif (404 bila tidak ditemukan; 400 bila nonaktif), nama 1-120 karakter, external user ID 1-100 karakter, telepon opsional 6-32 karakter angka/tanda telepon. `startedAt` dan `occurredAt` wajib ISO datetime dengan offset dan berada dalam jendela +/-5 menit waktu server, termasuk permintaan duplikat. Sesi/event lama harus tidak dikirim ulang setelah jendela ini.
 - Sukses baru: 201; duplikat identik: 200, ID sama tanpa menambah row/counter/alert. Payload berbeda dengan ID sama: 409 `IDEMPOTENCY_CONFLICT`. Advisory lock global untuk event ID dan row lock sesi melindungi request bersamaan.
 - Respons sesi `data`: `id`, `externalSessionId`, `stationId`, `status`, `startedAt`. Respons event: `id`, `eventId`, `sessionId`, `consecutiveFailures`, `status`, `alertId` (null sebelum ambang). Nama/telepon tidak dikirim kembali melalui ingest.

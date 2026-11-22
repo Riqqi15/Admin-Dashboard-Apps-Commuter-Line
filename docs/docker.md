@@ -12,7 +12,7 @@ Hasil aktual:
 - API berstatus Healthy di `http://127.0.0.1:3001` dan tetap memakai user non-root serta root filesystem read-only.
 - `npm run postman:docker`: **2 request / 7 assertion lulus** pada endpoint health/readiness.
 - `npm run test:docker`: **20 tes lulus** dengan integration test menuju PostgreSQL Docker port 5435. Fixture memakai rollback dan hanya diizinkan untuk database lokal `timetable_admin`.
-- `node scripts/check-docker-runtime.cjs`: sembilan model dapat dibaca; Argon2id berfungsi di Linux; filesystem API tidak memuat file secret maupun tooling dev/test; non-root dan root filesystem read-only terverifikasi.
+- `node scripts/check-docker-runtime.cjs`: sepuluh model dapat dibaca; Argon2id berfungsi di Linux; filesystem API tidak memuat file secret maupun tooling dev/test; non-root dan root filesystem read-only terverifikasi.
 - Request `GET http://127.0.0.1:3001/health/ready` juga dikirim langsung melalui aplikasi Postman dan menampilkan 200 OK, `status=ready`, `database=connected`.
 
 Pemeriksaan host Windows sebelumnya juga lulus, tetapi bukti di atas berasal dari container Linux yang benar-benar berjalan. Endpoint bisnis, seed demo Docker, dan release gate penuh belum selesai.
@@ -24,7 +24,7 @@ Docker Engine 29.7.2, image dibangun ulang dari source terbaru (SSE, analytics, 
 - `migrate` keluar dengan kode 0; `db` dan `api` Healthy.
 - `npm run postman:docker`: 7 assertion lulus (health/readiness).
 - `npm run test:docker`: **105 tes pada 22 file lulus** terhadap `127.0.0.1:5435/timetable_admin_test`. `pretest` membuat dan memigrasi database `_test` di container; database `timetable_admin` tidak dipakai tes.
-- `node scripts/check-docker-runtime.cjs`: non-root, tanpa secret/tooling dev, sembilan model terbaca, Argon2id berfungsi, root filesystem read-only.
+- `node scripts/check-docker-runtime.cjs`: non-root, tanpa secret/tooling dev, sepuluh model terbaca, Argon2id berfungsi, root filesystem read-only.
 - Isi image runtime hanya `dist`, `node_modules`, dan `package.json`: tanpa `scripts/` (simulator, seed) dan tanpa Prisma CLI. `GET /api/v1/openapi.json` menjawab 200 pada Compose lokal (development); mode production tidak menyajikannya (`tests/integration/openapi.test.ts`).
 
 ## Batas resource
