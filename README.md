@@ -8,9 +8,9 @@ Collection Postman dan Environment lokal tersedia, termasuk request analytics, a
 
 ## Pratinjau Dashboard Admin PGR-12
 
-Buka [`web/login.html`](web/login.html) langsung di browser, lalu pilih **Buka pratinjau dashboard**. Pratinjau mencakup halaman login, ringkasan Camera Assist, dan daftar alert dengan filter stasiun dan status. Seluruh data adalah contoh dan autentikasi belum terhubung ke API.
+Buka [`web/login.html`](web/login.html) langsung di browser, lalu pilih **Buka pratinjau dashboard**. Pilih akun pratinjau untuk membandingkan akses Super Admin dan Petugas Stasiun. Dari daftar, buka detail alert untuk mencoba alur penanganan. Seluruh data adalah contoh dan autentikasi belum terhubung ke API.
 
-Palet dan komponen dasar tema Commuter dapat dilihat di [`web/theme-preview.html`](web/theme-preview.html).
+Lihat [panduan verifikasi PGR-12](docs/pgr-12-dashboard-verification.md) untuk aturan akses dan skenario simulator, serta [pratinjau tema](web/theme-preview.html) untuk palet dan komponen dasar Commuter.
 
 ## Menjalankan lokal
 
