@@ -108,6 +108,18 @@ h2 {
   color: var(--commuter-primary-dark);
 }
 
+.preview-account {
+  margin-top: 1.25rem;
+}
+
+.preview-account label,
+.alert-detail label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .dashboard-main {
   width: 100%;
   max-width: 80rem;
@@ -198,6 +210,55 @@ h2 {
   padding: 0.75rem 1.25rem;
   border-top: 1px solid var(--commuter-border);
   font-size: 0.875rem;
+}
+
+.alert-detail-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--commuter-primary-dark);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.alert-detail {
+  width: min(100% - 2rem, 31rem);
+  padding: 1.25rem;
+  color: var(--commuter-text);
+}
+
+.alert-detail::backdrop {
+  background: rgb(48 48 64 / 55%);
+}
+
+.alert-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.alert-detail p,
+.alert-detail > button,
+.alert-detail label,
+.alert-detail form > .commuter-button {
+  margin-top: 0.75rem;
+}
+
+.alert-detail textarea {
+  display: block;
+  resize: vertical;
+}
+
+#alert-detail-note {
+  overflow-wrap: anywhere;
+}
+
+.alert-detail [hidden] {
+  display: none;
 }
 
 @media (max-width: 46rem) {
