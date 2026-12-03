@@ -440,6 +440,7 @@ dialog.addEventListener('close', () => {
   if (user && document.activeElement === document.body) byId('alert-status').focus();
 });
 
+byId('startup-help').hidden = true;
 if (csrf) {
   request('/auth/me').then(enterSession, error => showLogin(error.status === 401 ? 'Sesi berakhir. Masuk kembali.' : errorMessage(error)));
 } else {
