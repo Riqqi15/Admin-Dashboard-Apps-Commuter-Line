@@ -18,8 +18,11 @@ export type Alert = PublicAlert & Readonly<{
 
 const PII_VISIBLE_DAYS = 7;
 
-export const piiVisible = (alert: Alert, now = new Date()) =>
-  !alert.piiPurgedAt && alert.createdAt.getTime() + PII_VISIBLE_DAYS * DAY_MS > now.getTime() && Boolean(alert.userNameCiphertext);
+export function piiVisibleUntil(alert: Alert, now = new Date()): Date | null {
+  if (alert.piiPurgedAt || !alert.userNameCiphertext) return null;
+  const cutoff = Math.min(alert.createdAt.getTime() + PII_VISIBLE_DAYS * DAY_MS, alert.expiresAt.getTime());
+  return cutoff > now.getTime() ? new Date(cutoff) : null;
+}
 
 export const publicAlert = (alert: Alert): PublicAlert => ({
   id: alert.id, cameraSessionId: alert.cameraSessionId, stationId: alert.stationId, failureType: alert.failureType, errorCode: alert.errorCode,

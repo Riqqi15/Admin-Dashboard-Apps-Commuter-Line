@@ -62,10 +62,12 @@ describe('Station-scoped alert lifecycle', () => {
     expect((await ingestSession(f, sessionPayload(f, { displayName: 'Updated User Name', phone: '089999999999' }))).status).toBe(201);
     const original = await request(f.app).get('/api/v1/alerts/' + fixture.alertId).set('Cookie', admin.cookie);
     expect(original.body.data.user).toEqual({ displayName: 'Fixture Passenger', phone: '081234567890' });
+    expect(Date.parse(original.body.data.userVisibleUntil) - Date.parse(original.body.data.createdAt)).toBe(7 * 86400000);
     await f.db.alert.update({ where: { id: fixture.alertId }, data: { createdAt: new Date(Date.now() - 8 * 86400000) } });
     const expiredPii = await request(f.app).get('/api/v1/alerts/' + fixture.alertId).set('Cookie', admin.cookie);
     expect(expiredPii.status).toBe(200);
     expect(expiredPii.body.data.user).toBeNull();
+    expect(expiredPii.body.data.userVisibleUntil).toBeNull();
     expect(expiredPii.text).not.toMatch(/Fixture Passenger|081234567890/);
     await f.db.alert.update({ where: { id: fixture.alertId }, data: { expiresAt: new Date(Date.now() - 1000) } });
     expect((await request(f.app).get('/api/v1/alerts/' + fixture.alertId).set('Cookie', admin.cookie)).status).toBe(404);

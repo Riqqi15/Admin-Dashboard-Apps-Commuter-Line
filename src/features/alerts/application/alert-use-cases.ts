@@ -7,7 +7,7 @@ import type { AuthContext } from '../../../shared/domain/roles';
 import { accountCanSignIn, sessionLive } from '../../../shared/domain/session';
 import { stationScope } from '../../../shared/domain/station-scope';
 import { utcDay } from '../../../shared/domain/time';
-import { CrossStationDenied, piiVisible, publicAlert, type AlertStatus } from '../domain/alert';
+import { CrossStationDenied, piiVisibleUntil, publicAlert, type AlertStatus } from '../domain/alert';
 import { assertAlertTransition } from '../domain/alert-state';
 import type { ActorRepository, AlertNotifier, AlertRepository } from './ports';
 
@@ -66,11 +66,12 @@ export function alertUseCases(uow: UnitOfWork<AlertRepositories>, cipher: PiiCip
     detail(auth: AuthContext, id: string) {
       return guarded(auth, id, () => uow.run(async repositories => {
         const { alert } = await accessibleAlert(repositories, auth, id);
-        const user = piiVisible(alert) ? {
+        const userVisibleUntil = piiVisibleUntil(alert);
+        const user = userVisibleUntil ? {
           displayName: cipher.decrypt(alert.userNameCiphertext!, `alert:${alert.id}:name`),
           phone: alert.userPhoneCiphertext ? cipher.decrypt(alert.userPhoneCiphertext, `alert:${alert.id}:phone`) : null,
         } : null;
-        return { ...publicAlert(alert), user };
+        return { ...publicAlert(alert), user, userVisibleUntil };
       }));
     },
 

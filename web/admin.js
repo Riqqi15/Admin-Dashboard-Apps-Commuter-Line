@@ -22,10 +22,14 @@ const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeSty
 const dateOnly = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' });
 const stations = new Map();
 const dialog = byId('alert-detail');
+const sessionChanges = new BroadcastChannel('commuter-admin-session');
 let csrf = sessionStorage.getItem(csrfKey);
 let user;
 let stream;
+let detailId;
+let detailRequest;
 let activeAlert;
+let contactTimer;
 let busyAlert = false;
 let auditFilters = {};
 let summaryRequest = 0;
@@ -196,6 +200,28 @@ function showLogin(message = '') {
   byId('auth-feedback').textContent = message;
 }
 
+sessionChanges.addEventListener('message', () => {
+  if (user) showLogin('Sesi berubah di tab lain. Masuk kembali untuk melanjutkan.');
+});
+
+async function checkSession() {
+  const account = user;
+  if (!account) return false;
+  try {
+    const profile = await request('/auth/me');
+    if (account !== user) return false;
+    if (profile.id !== account.id || profile.role !== account.role
+      || profile.stationId !== account.stationId || profile.mustChangePassword !== account.mustChangePassword) {
+      showLogin('Sesi berubah. Masuk kembali untuk melanjutkan.');
+      return false;
+    }
+    return true;
+  } catch {
+    if (account === user) clearAlertContact();
+    return false;
+  }
+}
+
 function showPasswordForm() {
   byId('login-form').hidden = true;
   byId('password-form').hidden = false;
@@ -275,7 +301,7 @@ function showDashboard() {
     stream.addEventListener(event, () => void refreshDashboard());
   }
   stream.addEventListener('error', () => {
-    if (user) void request('/auth/me').catch(() => {});
+    if (user) void checkSession();
   });
 }
 
@@ -298,6 +324,7 @@ function bindAuthForm(id, path, credentials) {
       const { user: account, csrfToken } = await request(path, { method: 'POST', data: credentials() });
       form.reset();
       saveCsrf(csrfToken);
+      sessionChanges.postMessage('changed');
       enterSession(account);
     } catch (error) {
       byId('auth-feedback').textContent = errorMessage(error);
@@ -309,19 +336,34 @@ function bindAuthForm(id, path, credentials) {
 }
 
 function clearDetail() {
+  detailRequest?.abort();
+  detailRequest = undefined;
+  detailId = undefined;
   activeAlert = undefined;
-  for (const id of ['alert-detail-context', 'alert-detail-status', 'alert-detail-contact', 'alert-detail-handler', 'alert-detail-note', 'alert-detail-id', 'alert-detail-feedback']) byId(id).textContent = '';
+  clearAlertContact();
+  for (const id of ['alert-detail-context', 'alert-detail-status', 'alert-detail-handler', 'alert-detail-note', 'alert-detail-id', 'alert-detail-feedback']) byId(id).textContent = '';
   byId('alert-resolve').reset();
   byId('alert-notes').setCustomValidity('');
   byId('alert-claim').hidden = byId('alert-resolve').hidden = true;
 }
 
+function clearAlertContact() {
+  clearTimeout(contactTimer);
+  byId('alert-detail-contact').textContent = '';
+}
+
 function renderDetail(alert) {
-  activeAlert = alert;
+  const { user: contact, userVisibleUntil, ...state } = alert;
+  activeAlert = state;
   const failure = failureLabels[alert.failureType] ?? alert.failureType;
   byId('alert-detail-context').textContent = `${failure} · ${stationName(alert.stationId)} · ${dateTime.format(new Date(alert.createdAt))} UTC`;
   setChip(byId('alert-detail-status'), alert.status);
-  byId('alert-detail-contact').textContent = alert.user ? [alert.user.displayName, alert.user.phone].filter(Boolean).join(' · ') : '';
+  clearAlertContact();
+  const remaining = Date.parse(userVisibleUntil) - Date.now();
+  if (!document.hidden && contact && remaining > 0) {
+    byId('alert-detail-contact').textContent = [contact.displayName, contact.phone].filter(Boolean).join(' · ');
+    contactTimer = setTimeout(clearAlertContact, remaining);
+  }
   const mine = alert.assignedToId === user.id;
   byId('alert-detail-handler').textContent = alert.assignedToId
     ? (mine ? 'Ditangani oleh Anda' : 'Ditangani oleh akun lain')
@@ -332,22 +374,36 @@ function renderDetail(alert) {
   byId('alert-resolve').hidden = alert.status !== 'ACKNOWLEDGED' || (!isAdmin() && !mine);
 }
 
-async function openAlert(id) {
+function openAlert(id) {
   if (dialog.open) return;
   clearDetail();
-  const account = user;
+  detailId = id;
   dialog.showModal();
-  const feedback = byId('alert-detail-feedback');
-  feedback.textContent = 'Memuat detail…';
+  void refreshAlertDetail();
+}
+
+async function refreshAlertDetail({ quiet = false } = {}) {
+  const id = detailId;
+  const account = user;
+  if (!id || !account || !dialog.open) return false;
+  detailRequest?.abort();
   const load = new AbortController();
-  dialog.addEventListener('close', () => load.abort(), { once: true });
+  detailRequest = load;
+  const feedback = byId('alert-detail-feedback');
+  if (!quiet) feedback.textContent = 'Memuat detail…';
   try {
     const alert = await request('/alerts/' + id, { signal: AbortSignal.any([load.signal, AbortSignal.timeout(12000)]) });
-    if (load.signal.aborted || !dialog.open || account !== user) return;
+    if (load.signal.aborted || !dialog.open || account !== user || id !== detailId) return false;
     renderDetail(alert);
-    feedback.textContent = '';
+    if (!quiet) feedback.textContent = '';
+    return true;
   } catch (error) {
-    if (!load.signal.aborted && dialog.open && account === user) feedback.textContent = errorMessage(error);
+    if (!load.signal.aborted && dialog.open && account === user && id === detailId) {
+      clearAlertContact();
+      byId('alert-claim').hidden = byId('alert-resolve').hidden = true;
+      feedback.textContent = errorMessage(error);
+    }
+    return false;
   }
 }
 
@@ -358,25 +414,23 @@ async function changeAlert(action, data) {
   const feedback = byId('alert-detail-feedback');
   const buttons = [...dialog.querySelectorAll('button')];
   busyAlert = true;
+  detailRequest?.abort();
+  clearAlertContact();
   for (const button of buttons) button.disabled = true;
   feedback.textContent = 'Menyimpan…';
   const path = '/alerts/' + id;
   try {
     const updated = await request(`${path}/${action}`, { method: 'PATCH', data });
     if (account !== user) return;
-    renderDetail({ ...updated, user: activeAlert.user });
+    renderDetail(updated);
     byId('alert-resolve').reset();
-    feedback.textContent = action === 'acknowledge' ? 'Alert sudah diambil.' : 'Alert sudah diselesaikan.';
+    const refreshed = await refreshAlertDetail({ quiet: true });
+    if (account !== user) return;
+    const message = action === 'acknowledge' ? 'Alert sudah diambil.' : 'Alert sudah diselesaikan.';
+    feedback.textContent = refreshed ? message : message + ' Tutup dan buka kembali detail untuk memuat data terbaru.';
   } catch (error) {
     if (account !== user) return;
-    try {
-      const latest = await request(path);
-      if (account === user) renderDetail(latest);
-    } catch {
-      if (account === user) {
-        byId('alert-claim').hidden = byId('alert-resolve').hidden = true;
-      }
-    }
+    await refreshAlertDetail({ quiet: true });
     if (account === user) feedback.textContent = errorMessage(error);
   } finally {
     busyAlert = false;
@@ -394,6 +448,7 @@ async function logout(button) {
   passwordSubmit.disabled = true;
   try {
     await request('/auth/logout', { method: 'POST', data: {} });
+    sessionChanges.postMessage('changed');
     showLogin('Anda sudah keluar.');
   } catch (error) {
     if (user) byId(user.mustChangePassword ? 'auth-feedback' : 'dashboard-feedback').textContent = errorMessage(error);
@@ -436,8 +491,14 @@ byId('alert-resolve').addEventListener('submit', event => {
 });
 dialog.addEventListener('cancel', event => { if (busyAlert) event.preventDefault(); });
 dialog.addEventListener('close', () => {
+  if (dialog.open) return;
   clearDetail();
   if (user && document.activeElement === document.body) byId('alert-status').focus();
+});
+document.addEventListener('visibilitychange', async () => {
+  clearAlertContact();
+  if (document.hidden || !await checkSession()) return;
+  if (detailId && !busyAlert) void refreshAlertDetail({ quiet: true });
 });
 
 byId('startup-help').hidden = true;
