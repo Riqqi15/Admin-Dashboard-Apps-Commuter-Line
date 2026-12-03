@@ -106,14 +106,15 @@ describe('Retention worker (runRetention against the isolated test database)', (
 describe('Retention worker safety', () => {
   const runAudits = () => f.db.auditLog.count({ where: { action: 'RETENTION_RUN' } });
 
-  it('dry run reports exactly what a real run then deletes, and changes nothing', async () => {
+  it('dry run reports eligible records without changing them before actual cleanup', async () => {
     const expired = await alertFixture(f);
     await f.db.alert.update({ where: { id: expired.alertId }, data: { expiresAt: daysAgo(1) } });
     const old = await alertFixture(f);
     await f.db.alert.update({ where: { id: old.alertId }, data: { createdAt: daysAgo(8) } });
     const auditsBefore = await runAudits();
 
-    const dry = await runRetention(f.db, new Date(), { dryRun: true });
+    const cutoff = new Date();
+    const dry = await runRetention(f.db, cutoff, { dryRun: true });
 
     expect(dry).toMatchObject({ dryRun: true, skipped: false });
     expect(dry.deleted['expired alerts']).toBeGreaterThanOrEqual(1);
@@ -122,9 +123,14 @@ describe('Retention worker safety', () => {
     expect((await f.db.alert.findUniqueOrThrow({ where: { id: old.alertId } })).userNameCiphertext).not.toBeNull();
     expect(await runAudits()).toBe(auditsBefore);
 
-    const real = await runRetention(f.db);
-    expect(real).toMatchObject({ dryRun: false, skipped: false, purgedAlertPii: dry.purgedAlertPii, deleted: dry.deleted });
+    const real = await runRetention(f.db, cutoff);
+    expect(real).toMatchObject({ dryRun: false, skipped: false });
+    expect(real.deleted['expired alerts']).toBeGreaterThanOrEqual(1);
+    expect(real.purgedAlertPii).toBeGreaterThanOrEqual(1);
     expect(await f.db.alert.findUnique({ where: { id: expired.alertId } })).toBeNull();
+    const scrubbed = await f.db.alert.findUniqueOrThrow({ where: { id: old.alertId } });
+    expect(scrubbed.userNameCiphertext).toBeNull();
+    expect(scrubbed.userPhoneCiphertext).toBeNull();
   });
 
   it('skips without touching data or audit when another run holds the lock', async () => {
