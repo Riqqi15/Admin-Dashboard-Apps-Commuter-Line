@@ -130,6 +130,7 @@ function pagedList(key, path, getFilters, makeRow, emptyText, filter) {
   let requestedPage = 1;
   let controller;
   let renderedQuery;
+  let renderedFilters;
 
   function replaceRows(newRows) {
     const focusedId = rows.contains(document.activeElement) ? document.activeElement.dataset.alertId : undefined;
@@ -147,11 +148,17 @@ function pagedList(key, path, getFilters, makeRow, emptyText, filter) {
   }
 
   async function load(target = requestedPage) {
+    const filters = getFilters();
+    const filterQuery = query(filters);
+    if (filterQuery !== renderedFilters) {
+      target = 1;
+      setPagination(false, false);
+    }
     requestedPage = target;
     controller?.abort();
     const current = new AbortController();
     controller = current;
-    const params = query({ ...getFilters(), page: target });
+    const params = query({ ...filters, page: target });
     if (params !== renderedQuery) replaceRows([]);
     result.textContent = 'Memuat…';
     try {
@@ -161,6 +168,7 @@ function pagedList(key, path, getFilters, makeRow, emptyText, filter) {
       if (target > lastPage) return load(lastPage);
       page = target;
       renderedQuery = params;
+      renderedFilters = filterQuery;
       replaceRows(data.items.map(makeRow));
       result.textContent = data.total ? `Halaman ${page} dari ${lastPage} · ${data.total} hasil` : emptyText;
       setPagination(page > 1, page < lastPage);
@@ -181,6 +189,7 @@ function pagedList(key, path, getFilters, makeRow, emptyText, filter) {
       page = 1;
       requestedPage = 1;
       renderedQuery = undefined;
+      renderedFilters = undefined;
       rows.replaceChildren();
       result.textContent = '';
       previous.disabled = next.disabled = true;
