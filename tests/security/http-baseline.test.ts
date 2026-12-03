@@ -18,6 +18,20 @@ const config = parseEnv({
 const app = () => createApp(config);
 
 describe('HTTP security baseline', () => {
+  it('serves the admin UI with same-origin assets and keeps the API policy separate', async () => {
+    const client = request(app());
+    const dashboard = await client.get('/admin/');
+    expect(dashboard.status).toBe(200);
+    expect(dashboard.type).toBe('text/html');
+    expect(dashboard.text).toContain('src="admin.js"');
+    expect(dashboard.headers['content-security-policy']).toContain("script-src 'self'");
+    expect(dashboard.headers['content-security-policy']).toContain("connect-src 'self'");
+    const script = await client.get('/admin/admin.js');
+    expect(script.status).toBe(200);
+    expect(script.headers['x-content-type-options']).toBe('nosniff');
+    expect((await client.get('/health')).headers['content-security-policy']).toContain("script-src 'none'");
+  });
+
   it('serves liveness independently of database, with security headers and server-generated IDs', async () => {
     for (const path of ['/health', '/health/live']) {
       const result = await request(app()).get(path).set('X-Request-Id', 'untrusted');

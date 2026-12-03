@@ -7,6 +7,8 @@
 !prisma.config.ts
 !src/
 !src/**
+!web/
+!web/**
 !prisma/
 !prisma/schema.prisma
 !prisma/migrations/

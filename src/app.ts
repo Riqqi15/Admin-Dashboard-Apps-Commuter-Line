@@ -1,5 +1,7 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { resolve } from 'node:path';
 import type { Logger } from 'pino';
 import type { Env } from './config/env';
 import type { PrismaClient } from './generated/prisma/client';
@@ -83,6 +85,13 @@ export function createApp(config: Env, logger: Logger = createLogger(config), ch
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY_HOPS === 0 ? false : config.TRUST_PROXY_HOPS);
   app.use(requestContext(logger));
+  app.use('/admin', helmet({
+    strictTransportSecurity: config.NODE_ENV === 'production',
+    contentSecurityPolicy: { useDefaults: false, directives: {
+      defaultSrc: ["'none'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], connectSrc: ["'self'"],
+      frameAncestors: ["'none'"], baseUri: ["'none'"], formAction: ["'none'"],
+    } },
+  }), express.static(resolve(__dirname, '../web'), { index: 'admin.html' }));
   app.use(security(config));
   app.use(cookieParser());
   app.get(['/health', '/health/live'], (_request, response) => {
