@@ -1,0 +1,447 @@
+const byId = id => document.getElementById(id);
+const csrfKey = 'commuter-admin-csrf';
+const statusLabels = { NEW: 'Baru', ACKNOWLEDGED: 'Ditangani', RESOLVED: 'Selesai' };
+const failureLabels = { CAMERA_INIT_FAILED: 'Kamera gagal dibuka', ANALYSIS_FAILED: 'Analisis gagal berulang' };
+const auditLabels = {
+  AUTH_LOGIN: 'Masuk', AUTH_LOGIN_FAILED: 'Login gagal', AUTH_LOGOUT: 'Keluar', AUTH_PASSWORD_CHANGED: 'Ganti kata sandi',
+  STATION_CREATED: 'Stasiun dibuat', STATION_UPDATED: 'Stasiun diubah',
+  STAFF_CREATED: 'Petugas ditambahkan', STAFF_UPDATED: 'Petugas diubah', STAFF_PASSWORD_RESET: 'Sandi petugas diatur ulang',
+  ALERT_CREATED: 'Alert dibuat', ALERT_ACKNOWLEDGED: 'Alert diambil', ALERT_RESOLVED: 'Alert diselesaikan',
+  ALERT_ACCESS_DENIED: 'Akses alert ditolak', RETENTION_RUN: 'Retensi data dijalankan',
+};
+const errorLabels = {
+  400: 'Periksa kembali isian dan filter.',
+  401: 'Sesi berakhir atau nama pengguna dan kata sandi tidak sesuai.',
+  403: 'Akses ditolak. Masuk kembali jika sesi sudah berganti.',
+  404: 'Alert sudah tidak tersedia untuk akun ini.',
+  409: 'Alert sudah diambil. Periksa status terbarunya.',
+  422: 'Status alert sudah berubah. Periksa status terbarunya.',
+  429: 'Terlalu banyak permintaan. Coba lagi nanti.',
+};
+const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+const dateOnly = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' });
+const stations = new Map();
+const dialog = byId('alert-detail');
+let csrf = sessionStorage.getItem(csrfKey);
+let user;
+let stream;
+let activeAlert;
+let busyAlert = false;
+let auditFilters = {};
+let summaryRequest = 0;
+
+const isAdmin = () => user?.role === 'SUPER_ADMIN';
+const stationName = id => stations.get(id) ?? (id ? 'Stasiun tidak tersedia' : '—');
+
+function saveCsrf(token) {
+  csrf = token;
+  if (token) sessionStorage.setItem(csrfKey, token);
+  else sessionStorage.removeItem(csrfKey);
+}
+
+async function request(path, { method = 'GET', data, signal } = {}) {
+  const currentUser = user;
+  const headers = {};
+  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET' && csrf) headers['X-CSRF-Token'] = csrf;
+  const response = await fetch('/api/v1' + path, {
+    method, headers, credentials: 'same-origin', cache: 'no-store',
+    signal: signal ?? AbortSignal.timeout(12000),
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+  const body = await response.json();
+  if (!response.ok || !body.success) {
+    const code = body.error?.code;
+    if (currentUser && currentUser === user && (response.status === 401 || code === 'CSRF_INVALID')) {
+      showLogin('Sesi berakhir. Masuk kembali untuk melanjutkan.');
+    }
+    throw Object.assign(new Error('API request failed'), { status: response.status, code });
+  }
+  return body.data;
+}
+
+function errorMessage(error) {
+  if (error.code === 'PASSWORD_REUSE') return 'Gunakan kata sandi baru yang berbeda.';
+  return errorLabels[error.status] ?? 'Data belum dapat dimuat. Coba lagi.';
+}
+
+function query(params) {
+  return new URLSearchParams(Object.entries(params).filter(([, value]) => value !== '')).toString();
+}
+
+function makeCell(row, value, tag = 'td') {
+  const cell = document.createElement(tag);
+  if (tag === 'th') cell.scope = 'row';
+  if (value instanceof Node) cell.append(value);
+  else cell.textContent = value;
+  row.append(cell);
+}
+
+function setChip(chip, status) {
+  chip.dataset.status = status.toLowerCase();
+  chip.textContent = statusLabels[status] ?? status;
+}
+
+function alertRow(alert) {
+  const row = document.createElement('tr');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'alert-detail-link';
+  button.textContent = failureLabels[alert.failureType] ?? alert.failureType;
+  const station = stationName(alert.stationId);
+  const time = dateTime.format(new Date(alert.createdAt));
+  button.setAttribute('aria-label', `${button.textContent} · ${station} · ${time} UTC`);
+  button.addEventListener('click', () => openAlert(alert.id));
+  const chip = document.createElement('span');
+  chip.className = 'commuter-chip';
+  setChip(chip, alert.status);
+  makeCell(row, station, 'th');
+  makeCell(row, button);
+  makeCell(row, chip);
+  makeCell(row, time);
+  return row;
+}
+
+function auditRow(entry) {
+  const row = document.createElement('tr');
+  makeCell(row, auditLabels[entry.action] ?? entry.action, 'th');
+  makeCell(row, stationName(entry.stationId));
+  makeCell(row, dateTime.format(new Date(entry.createdAt)));
+  return row;
+}
+
+function pagedList(key, path, getFilters, makeRow, emptyText) {
+  const rows = byId(key + '-rows');
+  const result = byId(key + '-result');
+  const previous = byId(key + '-prev');
+  const next = byId(key + '-next');
+  let page = 1;
+  let controller;
+  let renderedQuery;
+
+  async function load(target = page) {
+    controller?.abort();
+    const current = new AbortController();
+    controller = current;
+    const params = query({ ...getFilters(), page: target });
+    if (params !== renderedQuery) rows.replaceChildren();
+    previous.disabled = next.disabled = true;
+    result.textContent = 'Memuat…';
+    try {
+      const data = await request(`${path}?${params}`, { signal: AbortSignal.any([current.signal, AbortSignal.timeout(12000)]) });
+      if (current.signal.aborted) return;
+      const lastPage = Math.max(1, Math.ceil(data.total / data.pageSize));
+      if (target > lastPage) return load(lastPage);
+      page = target;
+      renderedQuery = params;
+      rows.replaceChildren(...data.items.map(makeRow));
+      result.textContent = data.total ? `Halaman ${page} dari ${lastPage} · ${data.total} hasil` : emptyText;
+      previous.disabled = page <= 1;
+      next.disabled = page >= lastPage;
+    } catch (error) {
+      if (current.signal.aborted) return;
+      rows.replaceChildren();
+      result.textContent = errorMessage(error);
+    }
+  }
+
+  previous.addEventListener('click', () => load(page - 1));
+  next.addEventListener('click', () => load(page + 1));
+  return {
+    load,
+    clear() {
+      controller?.abort();
+      page = 1;
+      renderedQuery = undefined;
+      rows.replaceChildren();
+      result.textContent = '';
+      previous.disabled = next.disabled = true;
+    },
+  };
+}
+
+const alerts = pagedList('alert', '/alerts', () => ({
+  status: byId('alert-status').value,
+  stationId: isAdmin() ? byId('alert-station').value : '',
+}), alertRow, 'Tidak ada alert yang cocok.');
+const audit = pagedList('audit', '/audit-logs', () => auditFilters, auditRow, 'Tidak ada aktivitas yang cocok.');
+
+function clearDashboard() {
+  stream?.close();
+  stream = undefined;
+  summaryRequest++;
+  if (dialog.open) dialog.close();
+  clearDetail();
+  alerts.clear();
+  audit.clear();
+  stations.clear();
+  auditFilters = {};
+  byId('alert-filters').reset();
+  byId('audit-filters').reset();
+  for (const id of ['alert-station', 'audit-station']) byId(id).options.length = 1;
+  for (const id of ['summary-sessions', 'summary-active', 'summary-alerts']) byId(id).textContent = '–';
+  for (const id of ['dashboard-feedback', 'summary-scope', 'account-name', 'account-role']) byId(id).textContent = '';
+}
+
+function showLogin(message = '') {
+  user = undefined;
+  saveCsrf(null);
+  clearDashboard();
+  byId('dashboard-view').hidden = true;
+  byId('auth-view').hidden = false;
+  byId('password-form').hidden = true;
+  byId('login-form').hidden = false;
+  byId('auth-title').textContent = 'Masuk ke dashboard';
+  byId('auth-description').textContent = 'Pantau penggunaan Camera Assist dan alert stasiun.';
+  byId('auth-feedback').textContent = message;
+}
+
+function showPasswordForm() {
+  byId('login-form').hidden = true;
+  byId('password-form').hidden = false;
+  byId('auth-title').textContent = 'Ganti kata sandi';
+  byId('auth-description').textContent = 'Gunakan kata sandi baru dengan minimal 12 karakter.';
+  byId('auth-feedback').textContent = '';
+  byId('current-password').focus();
+}
+
+async function loadStations() {
+  const account = user;
+  let page = 1;
+  let data;
+  do {
+    data = await request(`/stations?page=${page}&pageSize=100`);
+    if (account !== user) return;
+    for (const station of data.items) stations.set(station.id, station.name);
+  } while (page++ * data.pageSize < data.total);
+
+  for (const id of ['alert-station', 'audit-station']) {
+    const select = byId(id);
+    const selected = select.value;
+    select.options.length = 1;
+    for (const [stationId, name] of stations) select.add(new Option(name, stationId));
+    select.value = stations.has(selected) ? selected : '';
+  }
+}
+
+async function loadSummary() {
+  const current = ++summaryRequest;
+  const stationId = isAdmin() ? byId('alert-station').value : user.stationId;
+  const params = query({ stationId: isAdmin() ? stationId : '' });
+  try {
+    const data = await request('/dashboard/summary?' + params);
+    if (current !== summaryRequest) return;
+    const name = stationId ? stationName(stationId) : 'Semua stasiun';
+    byId('summary-scope').textContent = `${name} · ${dateOnly.format(new Date(data.date))} (UTC)`;
+    byId('summary-sessions').textContent = data.totals.sessionCount;
+    byId('summary-active').textContent = data.totals.activeSessions;
+    byId('summary-alerts').textContent = data.totals.openAlerts;
+  } catch (error) {
+    if (current !== summaryRequest) return;
+    for (const id of ['summary-sessions', 'summary-active', 'summary-alerts']) byId(id).textContent = '–';
+    byId('summary-scope').textContent = errorMessage(error);
+  }
+}
+
+async function refreshDashboard(refreshStations = false) {
+  const account = user;
+  if (!account) return;
+  if (refreshStations) {
+    try {
+      await loadStations();
+      if (account === user) byId('dashboard-feedback').textContent = '';
+    } catch (error) {
+      if (account === user) byId('dashboard-feedback').textContent = errorMessage(error);
+    }
+  }
+  if (account !== user) return;
+  await Promise.all([loadSummary(), alerts.load(), isAdmin() ? audit.load() : undefined]);
+}
+
+function showDashboard() {
+  byId('auth-view').hidden = true;
+  byId('dashboard-view').hidden = false;
+  byId('account-name').textContent = user.username;
+  byId('account-role').textContent = isAdmin() ? 'Super Admin' : 'Petugas Stasiun';
+  byId('alert-station-field').hidden = byId('audit').hidden = byId('audit-link').hidden = !isAdmin();
+  void refreshDashboard(true);
+  stream = new EventSource('/api/v1/alerts/stream');
+  let connected = false;
+  stream.addEventListener('open', () => {
+    if (connected) void refreshDashboard();
+    connected = true;
+  });
+  for (const event of ['alert.created', 'alert.updated']) {
+    stream.addEventListener(event, () => void refreshDashboard());
+  }
+  stream.addEventListener('error', () => {
+    if (user) void request('/auth/me').catch(() => {});
+  });
+}
+
+function enterSession(account) {
+  user = account;
+  if (user.mustChangePassword) showPasswordForm();
+  else showDashboard();
+}
+
+function bindAuthForm(id, path, credentials) {
+  const form = byId(id);
+  const submit = form.querySelector('[type=submit]');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    byId('auth-logout').disabled = true;
+    byId('auth-feedback').textContent = '';
+    try {
+      const { user: account, csrfToken } = await request(path, { method: 'POST', data: credentials() });
+      form.reset();
+      saveCsrf(csrfToken);
+      enterSession(account);
+    } catch (error) {
+      byId('auth-feedback').textContent = errorMessage(error);
+    } finally {
+      submit.disabled = false;
+      byId('auth-logout').disabled = false;
+    }
+  });
+}
+
+function clearDetail() {
+  activeAlert = undefined;
+  for (const id of ['alert-detail-context', 'alert-detail-status', 'alert-detail-contact', 'alert-detail-handler', 'alert-detail-note', 'alert-detail-id', 'alert-detail-feedback']) byId(id).textContent = '';
+  byId('alert-resolve').reset();
+  byId('alert-notes').setCustomValidity('');
+  byId('alert-claim').hidden = byId('alert-resolve').hidden = true;
+}
+
+function renderDetail(alert) {
+  activeAlert = alert;
+  const failure = failureLabels[alert.failureType] ?? alert.failureType;
+  byId('alert-detail-context').textContent = `${failure} · ${stationName(alert.stationId)} · ${dateTime.format(new Date(alert.createdAt))} UTC`;
+  setChip(byId('alert-detail-status'), alert.status);
+  byId('alert-detail-contact').textContent = alert.user ? [alert.user.displayName, alert.user.phone].filter(Boolean).join(' · ') : '';
+  const mine = alert.assignedToId === user.id;
+  byId('alert-detail-handler').textContent = alert.assignedToId
+    ? (mine ? 'Ditangani oleh Anda' : 'Ditangani oleh akun lain')
+    : 'Belum diambil';
+  byId('alert-detail-note').textContent = alert.resolutionNote ? 'Catatan: ' + alert.resolutionNote : '';
+  byId('alert-detail-id').textContent = 'ID alert: ' + alert.id;
+  byId('alert-claim').hidden = alert.status !== 'NEW';
+  byId('alert-resolve').hidden = alert.status !== 'ACKNOWLEDGED' || (!isAdmin() && !mine);
+}
+
+async function openAlert(id) {
+  if (dialog.open) return;
+  clearDetail();
+  const account = user;
+  dialog.showModal();
+  const feedback = byId('alert-detail-feedback');
+  feedback.textContent = 'Memuat detail…';
+  const load = new AbortController();
+  dialog.addEventListener('close', () => load.abort(), { once: true });
+  try {
+    const alert = await request('/alerts/' + id, { signal: AbortSignal.any([load.signal, AbortSignal.timeout(12000)]) });
+    if (load.signal.aborted || !dialog.open || account !== user) return;
+    renderDetail(alert);
+    feedback.textContent = '';
+  } catch (error) {
+    if (!load.signal.aborted && dialog.open && account === user) feedback.textContent = errorMessage(error);
+  }
+}
+
+async function changeAlert(action, data) {
+  if (busyAlert || !activeAlert) return;
+  const { id } = activeAlert;
+  const account = user;
+  const feedback = byId('alert-detail-feedback');
+  const buttons = [...dialog.querySelectorAll('button')];
+  busyAlert = true;
+  for (const button of buttons) button.disabled = true;
+  feedback.textContent = 'Menyimpan…';
+  const path = '/alerts/' + id;
+  try {
+    const updated = await request(`${path}/${action}`, { method: 'PATCH', data });
+    if (account !== user) return;
+    renderDetail({ ...updated, user: activeAlert.user });
+    byId('alert-resolve').reset();
+    feedback.textContent = action === 'acknowledge' ? 'Alert sudah diambil.' : 'Alert sudah diselesaikan.';
+  } catch (error) {
+    if (account !== user) return;
+    try {
+      const latest = await request(path);
+      if (account === user) renderDetail(latest);
+    } catch {
+      if (account === user) {
+        byId('alert-claim').hidden = byId('alert-resolve').hidden = true;
+      }
+    }
+    if (account === user) feedback.textContent = errorMessage(error);
+  } finally {
+    busyAlert = false;
+    for (const button of buttons) button.disabled = false;
+    if (account === user) {
+      if (dialog.open) (byId('alert-resolve').hidden ? buttons[0] : byId('alert-notes')).focus();
+      void refreshDashboard();
+    }
+  }
+}
+
+async function logout(button) {
+  const passwordSubmit = byId('password-form').querySelector('[type=submit]');
+  button.disabled = true;
+  passwordSubmit.disabled = true;
+  try {
+    await request('/auth/logout', { method: 'POST', data: {} });
+    showLogin('Anda sudah keluar.');
+  } catch (error) {
+    if (user) byId(user.mustChangePassword ? 'auth-feedback' : 'dashboard-feedback').textContent = errorMessage(error);
+  } finally {
+    button.disabled = false;
+    passwordSubmit.disabled = false;
+  }
+}
+
+for (const [value, label] of Object.entries(auditLabels)) byId('audit-action').add(new Option(label, value));
+bindAuthForm('login-form', '/auth/login', () => ({ username: byId('username').value, password: byId('password').value }));
+bindAuthForm('password-form', '/auth/change-password', () => ({
+  currentPassword: byId('current-password').value, newPassword: byId('new-password').value,
+}));
+for (const id of ['logout', 'auth-logout']) byId(id).addEventListener('click', event => void logout(event.currentTarget));
+byId('refresh').addEventListener('click', () => void refreshDashboard(true));
+byId('alert-filters').addEventListener('submit', event => event.preventDefault());
+byId('alert-status').addEventListener('change', () => void alerts.load(1));
+byId('alert-station').addEventListener('change', () => {
+  void alerts.load(1);
+  void loadSummary();
+});
+byId('audit-filters').addEventListener('submit', event => {
+  event.preventDefault();
+  auditFilters = Object.fromEntries(new FormData(event.currentTarget));
+  void audit.load(1);
+});
+byId('alert-claim').addEventListener('click', () => void changeAlert('acknowledge', {}));
+byId('alert-notes').addEventListener('input', event => event.target.setCustomValidity(''));
+byId('alert-resolve').addEventListener('submit', event => {
+  event.preventDefault();
+  const field = byId('alert-notes');
+  const notes = field.value.trim();
+  if (!notes) {
+    field.setCustomValidity('Isi catatan penanganan.');
+    field.reportValidity();
+    return;
+  }
+  void changeAlert('resolve', { notes });
+});
+dialog.addEventListener('cancel', event => { if (busyAlert) event.preventDefault(); });
+dialog.addEventListener('close', () => {
+  clearDetail();
+  if (user && document.activeElement === document.body) byId('alert-status').focus();
+});
+
+if (csrf) {
+  request('/auth/me').then(enterSession, error => showLogin(error.status === 401 ? 'Sesi berakhir. Masuk kembali.' : errorMessage(error)));
+} else {
+  showLogin();
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard Commuter Admin</title>
+    <link rel="stylesheet" href="commuter-theme.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="admin.css">
+    <script type="module" src="admin.js"></script>
+  </head>
+  <body>
+    <main class="login-page" id="auth-view">
+      <section class="commuter-card login-card">
+        <div class="login-content">
+          <p class="brand">Commuter <span>Admin</span></p>
+          <h1 id="auth-title">Masuk ke dashboard</h1>
+          <p class="muted" id="auth-description">Pantau penggunaan Camera Assist dan alert stasiun.</p>
+          <p class="feedback" role="status" id="auth-feedback"></p>
+          <form id="login-form" class="login-fields" method="post" hidden>
+            <label for="username">Nama pengguna</label>
+            <input class="commuter-input" id="username" autocomplete="username" required maxlength="50">
+            <label for="password">Kata sandi</label>
+            <input class="commuter-input" id="password" type="password" autocomplete="current-password" required maxlength="128">
+            <button class="commuter-button login-action" type="submit">Masuk</button>
+          </form>
+          <form id="password-form" class="login-fields" method="post" hidden>
+            <label for="current-password">Kata sandi saat ini</label>
+            <input class="commuter-input" id="current-password" type="password" autocomplete="current-password" required maxlength="128">
+            <label for="new-password">Kata sandi baru</label>
+            <input class="commuter-input" id="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+            <button class="commuter-button login-action" type="submit">Simpan kata sandi</button>
+            <button class="secondary-button auth-logout" id="auth-logout" type="button">Keluar</button>
+          </form>
+          <noscript><p>Aktifkan JavaScript untuk menggunakan dashboard.</p></noscript>
+        </div>
+      </section>
+    </main>
+
+    <div class="dashboard-page" id="dashboard-view" hidden>
+      <aside class="dashboard-sidebar">
+        <p class="brand">Commuter <span>Admin</span></p>
+        <nav class="dashboard-nav" aria-label="Navigasi dashboard">
+          <a href="#overview">Ringkasan</a>
+          <a href="#alerts">Daftar alert</a>
+          <a href="#audit" id="audit-link" hidden>Log aktivitas</a>
+        </nav>
+        <div class="account-panel">
+          <p id="account-name"></p>
+          <p id="account-role" class="muted"></p>
+          <button class="secondary-button" id="logout" type="button">Keluar</button>
+        </div>
+      </aside>
+
+      <main class="dashboard-main">
+        <header class="dashboard-header" id="overview">
+          <div>
+            <h1>Ringkasan Camera Assist</h1>
+            <p class="muted" id="summary-scope"></p>
+          </div>
+          <button class="secondary-button" id="refresh" type="button">Muat ulang data</button>
+        </header>
+        <p class="feedback" role="status" id="dashboard-feedback"></p>
+        <section aria-labelledby="overview-title">
+          <h2 id="overview-title">Aktivitas hari ini</h2>
+          <dl class="metrics">
+            <div class="commuter-card metric"><dt>Sesi hari ini</dt><dd id="summary-sessions">–</dd></div>
+            <div class="commuter-card metric"><dt>Sesi aktif</dt><dd id="summary-active">–</dd></div>
+            <div class="commuter-card metric metric-alerts"><dt>Alert belum selesai</dt><dd id="summary-alerts">–</dd></div>
+          </dl>
+        </section>
+
+        <section class="commuter-card alert-panel" id="alerts" aria-labelledby="alerts-title">
+          <header class="alert-header">
+            <h2 id="alerts-title">Daftar alert</h2>
+            <form class="data-filters" id="alert-filters">
+              <div id="alert-station-field" hidden>
+                <label for="alert-station">Stasiun alert</label>
+                <select class="commuter-input" id="alert-station"><option value="">Semua stasiun</option></select>
+              </div>
+              <div>
+                <label for="alert-status">Status alert</label>
+                <select class="commuter-input" id="alert-status">
+                  <option value="">Semua status</option>
+                  <option value="NEW">Baru</option>
+                  <option value="ACKNOWLEDGED">Ditangani</option>
+                  <option value="RESOLVED">Selesai</option>
+                </select>
+              </div>
+            </form>
+          </header>
+          <div class="table-scroll" role="region" aria-label="Tabel alert" tabindex="0">
+            <table class="alert-table" aria-labelledby="alerts-title">
+              <thead><tr><th scope="col">Stasiun</th><th scope="col">Kendala</th><th scope="col">Status</th><th scope="col">Waktu (UTC)</th></tr></thead>
+              <tbody id="alert-rows"></tbody>
+            </table>
+          </div>
+          <div class="list-footer">
+            <p class="muted" id="alert-result" role="status"></p>
+            <button class="secondary-button" id="alert-prev" type="button" aria-label="Halaman alert sebelumnya">Sebelumnya</button>
+            <button class="secondary-button" id="alert-next" type="button" aria-label="Halaman alert berikutnya">Berikutnya</button>
+          </div>
+        </section>
+
+        <section class="commuter-card alert-panel" id="audit" aria-labelledby="audit-title" hidden>
+          <header class="alert-header">
+            <h2 id="audit-title">Log aktivitas</h2>
+            <form class="data-filters" id="audit-filters">
+              <div><label for="audit-station">Stasiun log</label><select class="commuter-input" id="audit-station" name="stationId"><option value="">Semua stasiun</option></select></div>
+              <div><label for="audit-action">Jenis aksi</label><select class="commuter-input" id="audit-action" name="action"><option value="">Semua aksi</option></select></div>
+              <div><label for="audit-from">Dari tanggal (UTC)</label><input class="commuter-input" id="audit-from" type="date" name="from"></div>
+              <div><label for="audit-to">Sampai tanggal (UTC)</label><input class="commuter-input" id="audit-to" type="date" name="to"></div>
+              <button class="secondary-button" type="submit">Terapkan filter log</button>
+            </form>
+          </header>
+          <div class="table-scroll" role="region" aria-label="Tabel log aktivitas" tabindex="0">
+            <table class="alert-table" aria-labelledby="audit-title">
+              <thead><tr><th scope="col">Aksi</th><th scope="col">Stasiun</th><th scope="col">Waktu (UTC)</th></tr></thead>
+              <tbody id="audit-rows"></tbody>
+            </table>
+          </div>
+          <div class="list-footer">
+            <p class="muted" id="audit-result" role="status"></p>
+            <button class="secondary-button" id="audit-prev" type="button" aria-label="Halaman log sebelumnya">Sebelumnya</button>
+            <button class="secondary-button" id="audit-next" type="button" aria-label="Halaman log berikutnya">Berikutnya</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="commuter-card alert-detail" id="alert-detail" aria-labelledby="alert-detail-title">
+      <form method="dialog" class="alert-detail-header">
+        <h2 id="alert-detail-title">Detail alert</h2>
+        <button class="alert-detail-link" type="submit" autofocus>Tutup</button>
+      </form>
+      <p id="alert-detail-context"></p>
+      <p><span class="commuter-chip" id="alert-detail-status"></span></p>
+      <p id="alert-detail-contact"></p>
+      <p id="alert-detail-handler"></p>
+      <p class="muted" id="alert-detail-note"></p>
+      <p class="muted alert-reference" id="alert-detail-id"></p>
+      <button class="commuter-button" id="alert-claim" type="button" hidden>Ambil alert</button>
+      <form id="alert-resolve" hidden>
+        <label for="alert-notes">Catatan penanganan</label>
+        <textarea class="commuter-input" id="alert-notes" rows="3" required maxlength="1000"></textarea>
+        <button class="commuter-button" type="submit">Selesaikan alert</button>
+      </form>
+      <p class="feedback" id="alert-detail-feedback" role="status"></p>
+    </dialog>
+  </body>
+</html>
