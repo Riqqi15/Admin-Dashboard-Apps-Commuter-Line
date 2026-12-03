@@ -31,6 +31,8 @@ let detailRequest;
 let activeAlert;
 let contactTimer;
 let busyAlert = false;
+let detailNeedsRefresh = false;
+let detailLoadFeedback = false;
 let auditFilters = {};
 let summaryRequest = 0;
 
@@ -91,6 +93,7 @@ function alertRow(alert) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'alert-detail-link';
+  button.dataset.alertId = alert.id;
   button.textContent = failureLabels[alert.failureType] ?? alert.failureType;
   const station = stationName(alert.stationId);
   const time = dateTime.format(new Date(alert.createdAt));
@@ -114,22 +117,42 @@ function auditRow(entry) {
   return row;
 }
 
-function pagedList(key, path, getFilters, makeRow, emptyText) {
+function alertButton(id) {
+  return byId('alert-rows').querySelector(`button[data-alert-id="${CSS.escape(id)}"]`);
+}
+
+function pagedList(key, path, getFilters, makeRow, emptyText, filter) {
   const rows = byId(key + '-rows');
   const result = byId(key + '-result');
   const previous = byId(key + '-prev');
   const next = byId(key + '-next');
   let page = 1;
+  let requestedPage = 1;
   let controller;
   let renderedQuery;
 
-  async function load(target = page) {
+  function replaceRows(newRows) {
+    const focusedId = rows.contains(document.activeElement) ? document.activeElement.dataset.alertId : undefined;
+    rows.replaceChildren(...newRows);
+    if (focusedId) (alertButton(focusedId) ?? filter).focus({ preventScroll: true });
+  }
+
+  function setPagination(canGoBack, canGoForward) {
+    const focused = document.activeElement;
+    previous.disabled = !canGoBack;
+    next.disabled = !canGoForward;
+    if ((focused === previous || focused === next) && focused.disabled) {
+      (canGoBack ? previous : canGoForward ? next : filter).focus({ preventScroll: true });
+    }
+  }
+
+  async function load(target = requestedPage) {
+    requestedPage = target;
     controller?.abort();
     const current = new AbortController();
     controller = current;
     const params = query({ ...getFilters(), page: target });
-    if (params !== renderedQuery) rows.replaceChildren();
-    previous.disabled = next.disabled = true;
+    if (params !== renderedQuery) replaceRows([]);
     result.textContent = 'Memuat…';
     try {
       const data = await request(`${path}?${params}`, { signal: AbortSignal.any([current.signal, AbortSignal.timeout(12000)]) });
@@ -138,13 +161,13 @@ function pagedList(key, path, getFilters, makeRow, emptyText) {
       if (target > lastPage) return load(lastPage);
       page = target;
       renderedQuery = params;
-      rows.replaceChildren(...data.items.map(makeRow));
+      replaceRows(data.items.map(makeRow));
       result.textContent = data.total ? `Halaman ${page} dari ${lastPage} · ${data.total} hasil` : emptyText;
-      previous.disabled = page <= 1;
-      next.disabled = page >= lastPage;
+      setPagination(page > 1, page < lastPage);
     } catch (error) {
       if (current.signal.aborted) return;
-      rows.replaceChildren();
+      replaceRows([]);
+      setPagination(false, false);
       result.textContent = errorMessage(error);
     }
   }
@@ -156,6 +179,7 @@ function pagedList(key, path, getFilters, makeRow, emptyText) {
     clear() {
       controller?.abort();
       page = 1;
+      requestedPage = 1;
       renderedQuery = undefined;
       rows.replaceChildren();
       result.textContent = '';
@@ -167,8 +191,8 @@ function pagedList(key, path, getFilters, makeRow, emptyText) {
 const alerts = pagedList('alert', '/alerts', () => ({
   status: byId('alert-status').value,
   stationId: isAdmin() ? byId('alert-station').value : '',
-}), alertRow, 'Tidak ada alert yang cocok.');
-const audit = pagedList('audit', '/audit-logs', () => auditFilters, auditRow, 'Tidak ada aktivitas yang cocok.');
+}), alertRow, 'Tidak ada alert yang cocok.', byId('alert-status'));
+const audit = pagedList('audit', '/audit-logs', () => auditFilters, auditRow, 'Tidak ada aktivitas yang cocok.', byId('audit-action'));
 
 function clearDashboard() {
   stream?.close();
@@ -291,17 +315,24 @@ function showDashboard() {
   byId('account-role').textContent = isAdmin() ? 'Super Admin' : 'Petugas Stasiun';
   byId('alert-station-field').hidden = byId('audit').hidden = byId('audit-link').hidden = !isAdmin();
   void refreshDashboard(true);
-  stream = new EventSource('/api/v1/alerts/stream');
-  let connected = false;
-  stream.addEventListener('open', () => {
-    if (connected) void refreshDashboard();
-    connected = true;
+  const connection = new EventSource('/api/v1/alerts/stream');
+  stream = connection;
+  connection.addEventListener('open', async () => {
+    if (stream !== connection || !await checkSession() || stream !== connection) return;
+    void refreshDashboard();
+    refreshLiveDetail();
   });
   for (const event of ['alert.created', 'alert.updated']) {
-    stream.addEventListener(event, () => void refreshDashboard());
+    connection.addEventListener(event, update => {
+      if (stream !== connection) return;
+      void refreshDashboard();
+      let alertId;
+      try { alertId = JSON.parse(update.data)?.alertId; } catch { return; }
+      if (alertId && alertId === detailId) refreshLiveDetail();
+    });
   }
-  stream.addEventListener('error', () => {
-    if (user) void checkSession();
+  connection.addEventListener('error', () => {
+    if (stream === connection) void checkSession();
   });
 }
 
@@ -339,6 +370,8 @@ function clearDetail() {
   detailRequest?.abort();
   detailRequest = undefined;
   detailId = undefined;
+  detailNeedsRefresh = false;
+  detailLoadFeedback = false;
   activeAlert = undefined;
   clearAlertContact();
   for (const id of ['alert-detail-context', 'alert-detail-status', 'alert-detail-handler', 'alert-detail-note', 'alert-detail-id', 'alert-detail-feedback']) byId(id).textContent = '';
@@ -370,8 +403,14 @@ function renderDetail(alert) {
     : 'Belum diambil';
   byId('alert-detail-note').textContent = alert.resolutionNote ? 'Catatan: ' + alert.resolutionNote : '';
   byId('alert-detail-id').textContent = 'ID alert: ' + alert.id;
-  byId('alert-claim').hidden = alert.status !== 'NEW';
-  byId('alert-resolve').hidden = alert.status !== 'ACKNOWLEDGED' || (!isAdmin() && !mine);
+  const focused = document.activeElement;
+  const claim = byId('alert-claim');
+  const resolve = byId('alert-resolve');
+  claim.hidden = alert.status !== 'NEW';
+  resolve.hidden = alert.status !== 'ACKNOWLEDGED' || (!isAdmin() && !mine);
+  if ((claim.hidden && focused === claim) || (resolve.hidden && resolve.contains(focused))) {
+    dialog.querySelector('[autofocus]').focus();
+  }
 }
 
 function openAlert(id) {
@@ -390,21 +429,32 @@ async function refreshAlertDetail({ quiet = false } = {}) {
   const load = new AbortController();
   detailRequest = load;
   const feedback = byId('alert-detail-feedback');
-  if (!quiet) feedback.textContent = 'Memuat detail…';
+  if (!quiet) {
+    feedback.textContent = 'Memuat detail…';
+    detailLoadFeedback = true;
+  }
   try {
     const alert = await request('/alerts/' + id, { signal: AbortSignal.any([load.signal, AbortSignal.timeout(12000)]) });
     if (load.signal.aborted || !dialog.open || account !== user || id !== detailId) return false;
     renderDetail(alert);
-    if (!quiet) feedback.textContent = '';
+    if (detailLoadFeedback) feedback.textContent = '';
+    detailLoadFeedback = false;
     return true;
   } catch (error) {
     if (!load.signal.aborted && dialog.open && account === user && id === detailId) {
       clearAlertContact();
       byId('alert-claim').hidden = byId('alert-resolve').hidden = true;
       feedback.textContent = errorMessage(error);
+      detailLoadFeedback = true;
     }
     return false;
   }
+}
+
+function refreshLiveDetail() {
+  if (!detailId) return;
+  if (busyAlert) detailNeedsRefresh = true;
+  else void refreshAlertDetail({ quiet: true });
 }
 
 async function changeAlert(action, data) {
@@ -414,6 +464,7 @@ async function changeAlert(action, data) {
   const feedback = byId('alert-detail-feedback');
   const buttons = [...dialog.querySelectorAll('button')];
   busyAlert = true;
+  detailLoadFeedback = false;
   detailRequest?.abort();
   clearAlertContact();
   for (const button of buttons) button.disabled = true;
@@ -428,15 +479,23 @@ async function changeAlert(action, data) {
     if (account !== user) return;
     const message = action === 'acknowledge' ? 'Alert sudah diambil.' : 'Alert sudah diselesaikan.';
     feedback.textContent = refreshed ? message : message + ' Tutup dan buka kembali detail untuk memuat data terbaru.';
+    detailLoadFeedback = false;
   } catch (error) {
     if (account !== user) return;
     await refreshAlertDetail({ quiet: true });
-    if (account === user) feedback.textContent = errorMessage(error);
+    if (account === user) {
+      feedback.textContent = errorMessage(error);
+      detailLoadFeedback = false;
+    }
   } finally {
     busyAlert = false;
     for (const button of buttons) button.disabled = false;
     if (account === user) {
       if (dialog.open) (byId('alert-resolve').hidden ? buttons[0] : byId('alert-notes')).focus();
+      if (detailNeedsRefresh) {
+        detailNeedsRefresh = false;
+        refreshLiveDetail();
+      }
       void refreshDashboard();
     }
   }
@@ -492,13 +551,16 @@ byId('alert-resolve').addEventListener('submit', event => {
 dialog.addEventListener('cancel', event => { if (busyAlert) event.preventDefault(); });
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  const closedAlert = detailId;
   clearDetail();
-  if (user && document.activeElement === document.body) byId('alert-status').focus();
+  if (user && closedAlert && document.activeElement === document.body) {
+    (alertButton(closedAlert) ?? byId('alert-status')).focus();
+  }
 });
 document.addEventListener('visibilitychange', async () => {
   clearAlertContact();
   if (document.hidden || !await checkSession()) return;
-  if (detailId && !busyAlert) void refreshAlertDetail({ quiet: true });
+  refreshLiveDetail();
 });
 
 byId('startup-help').hidden = true;
