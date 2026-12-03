@@ -1,16 +1,16 @@
 # Admin Dashboard Apps Commuter Line
 
-Backend-only capstone untuk memantau penggunaan Camera Assist per stasiun dan mengelola alert kegagalan kamera oleh petugas keamanan.
+Dashboard admin dan REST API untuk memantau penggunaan Camera Assist per stasiun dan menangani alert kegagalan kamera.
 
 Tahap saat ini: fondasi Express/TypeScript, PostgreSQL + Prisma, auth username/sandi, pengelolaan stasiun/petugas, ingest simulator kamera, REST/SSE alert, analytics, audit-read, dan worker retensi tersedia lokal. Petugas hanya dapat melihat dan menangani data stasiunnya.
 
-Collection Postman dan Environment lokal tersedia, termasuk request analytics, audit, dan SSE. Dokumen OpenAPI 3.1 tersedia di `GET /api/v1/openapi.json` (hanya di luar production). Workflow otomatis `npm run postman:camera` menjalankan 22 request nyata untuk alur kamera gagal sampai bantuan selesai. Lihat [panduan Postman](postman/README.md) dan [catatan progres](docs/progress.md).
+Collection Postman dan Environment lokal tersedia, termasuk request analytics, audit, dan SSE. Dokumen OpenAPI 3.1 tersedia di `GET /api/v1/openapi.json` (hanya di luar production). Workflow otomatis `npm run postman:camera` menguji alur dari kamera gagal sampai bantuan selesai melalui request HTTP. Lihat [panduan Postman](postman/README.md) dan [catatan progres](docs/progress.md).
 
-## Pratinjau Dashboard Admin PGR-12
+## Dashboard Admin PGR-12
 
-Buka [`web/login.html`](web/login.html) langsung di browser, lalu pilih **Buka pratinjau dashboard**. Pilih akun pratinjau untuk membandingkan akses Super Admin dan Petugas Stasiun. Dari daftar, buka detail alert untuk mencoba alur penanganan. Seluruh data adalah contoh dan autentikasi belum terhubung ke API.
+Setelah mengikuti [setup database lokal](#database-lokal) dan menjalankan `npm run dev`, buka [Dashboard Admin](http://127.0.0.1:3000/admin/). Masuk dengan akun demo dari `.env.seed.local` dan ganti kata sandi sementara saat diminta. Super Admin dapat memantau semua stasiun dan melihat log aktivitas. Petugas hanya dapat mengakses stasiun penugasannya.
 
-Lihat [panduan verifikasi PGR-12](docs/pgr-12-dashboard-verification.md) untuk aturan akses dan skenario simulator, serta [pratinjau tema](web/theme-preview.html) untuk palet dan komponen dasar Commuter.
+Gunakan origin yang sama untuk dashboard dan API. Untuk `.env` lokal lama, set `CORS_ORIGIN=http://127.0.0.1:3000` lalu mulai ulang API. Sesuaikan origin jika memakai port lain atau reverse proxy HTTPS. Lihat [panduan verifikasi PGR-12](docs/pgr-12-dashboard-verification.md) untuk aturan akses dan skenario simulator. [Pratinjau statis](web/login.html) masih dapat dibuka dari folder lokal untuk mencoba desain dengan data contoh.
 
 ## Menjalankan lokal
 
@@ -65,7 +65,7 @@ npm test
 
 Alternatif Docker menyediakan API + migration + PostgreSQL 17. Port host default Docker adalah API `3001` dan database `5435`, sehingga berbeda dari native `3000`/`5434`. Volume Docker dan data native terpisah. Pada 10 November 2026, build image, migration, API health/readiness, serta 20 tes terhadap database Docker sudah lulus. Lihat [panduan Docker](docs/docker.md).
 
-Jalankan `npm run docker:build` lalu `npm run docker:up`. Uji Docker API di `http://127.0.0.1:3001/health/ready`, atau jalankan `npm run postman:docker`. `npm run test:docker` menjalankan suite tes terhadap database Docker, sedangkan `node scripts/check-docker-runtime.cjs` memeriksa runtime Linux dan pemisahan tooling/secret.
+Jalankan `npm run docker:build` lalu `npm run docker:up`. Untuk membuka dashboard lewat port Docker default, set `CORS_ORIGIN=http://127.0.0.1:3001` dan buka `http://127.0.0.1:3001/admin/`. Uji API di `http://127.0.0.1:3001/health/ready`, atau jalankan `npm run postman:docker`. `npm run test:docker` menjalankan suite tes terhadap database Docker, sedangkan `node scripts/check-docker-runtime.cjs` memeriksa runtime Linux dan pemisahan tooling/secret.
 
 ## Dokumentasi
 
@@ -84,7 +84,6 @@ Jalankan `npm run docker:build` lalu `npm run docker:up`. Uji Docker API di `htt
 ## Batas scope
 
 - Repository aplikasi Timetable milik dosen tidak diubah.
-- Tahap pertama hanya mencakup backend, database, simulator, dokumentasi API, dan pengujian.
-- Web dashboard dan integrasi mobile production dikerjakan pada tahap terpisah.
+- Integrasi end-to-end dengan aplikasi mobile mengikuti PGR-15.
 - Foto atau video kamera tidak diterima maupun disimpan.
 
