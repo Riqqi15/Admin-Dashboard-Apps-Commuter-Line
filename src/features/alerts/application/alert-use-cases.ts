@@ -66,12 +66,14 @@ export function alertUseCases(uow: UnitOfWork<AlertRepositories>, cipher: PiiCip
     detail(auth: AuthContext, id: string) {
       return guarded(auth, id, () => uow.run(async repositories => {
         const { alert } = await accessibleAlert(repositories, auth, id);
-        const userVisibleUntil = piiVisibleUntil(alert);
+        const now = new Date();
+        const userVisibleUntil = piiVisibleUntil(alert, now);
         const user = userVisibleUntil ? {
           displayName: cipher.decrypt(alert.userNameCiphertext!, `alert:${alert.id}:name`),
           phone: alert.userPhoneCiphertext ? cipher.decrypt(alert.userPhoneCiphertext, `alert:${alert.id}:phone`) : null,
         } : null;
-        return { ...publicAlert(alert), user, userVisibleUntil };
+        const userVisibleForMs = userVisibleUntil ? userVisibleUntil.getTime() - now.getTime() : null;
+        return { ...publicAlert(alert), user, userVisibleUntil, userVisibleForMs };
       }));
     },
 

@@ -217,6 +217,8 @@ function showLogin(message = '') {
   clearDashboard();
   byId('dashboard-view').hidden = true;
   byId('auth-view').hidden = false;
+  byId('password-form').reset();
+  byId('login-form').reset();
   byId('password-form').hidden = true;
   byId('login-form').hidden = false;
   byId('auth-title').textContent = 'Masuk ke dashboard';
@@ -248,6 +250,7 @@ async function checkSession() {
 
 function showPasswordForm() {
   byId('login-form').hidden = true;
+  byId('password-form').reset();
   byId('password-form').hidden = false;
   byId('auth-title').textContent = 'Ganti kata sandi';
   byId('auth-description').textContent = 'Gunakan kata sandi baru dengan minimal 12 karakter.';
@@ -385,15 +388,15 @@ function clearAlertContact() {
   byId('alert-detail-contact').textContent = '';
 }
 
-function renderDetail(alert) {
-  const { user: contact, userVisibleUntil, ...state } = alert;
+function renderDetail(alert, elapsedMs = 0) {
+  const { user: contact, userVisibleForMs, ...state } = alert;
   activeAlert = state;
   const failure = failureLabels[alert.failureType] ?? alert.failureType;
   byId('alert-detail-context').textContent = `${failure} · ${stationName(alert.stationId)} · ${dateTime.format(new Date(alert.createdAt))} UTC`;
   setChip(byId('alert-detail-status'), alert.status);
   clearAlertContact();
-  const remaining = Date.parse(userVisibleUntil) - Date.now();
-  if (!document.hidden && contact && remaining > 0) {
+  const remaining = userVisibleForMs - elapsedMs;
+  if (!document.hidden && contact && Number.isFinite(remaining) && remaining > 0) {
     byId('alert-detail-contact').textContent = [contact.displayName, contact.phone].filter(Boolean).join(' · ');
     contactTimer = setTimeout(clearAlertContact, remaining);
   }
@@ -434,9 +437,10 @@ async function refreshAlertDetail({ quiet = false } = {}) {
     detailLoadFeedback = true;
   }
   try {
+    const started = performance.now();
     const alert = await request('/alerts/' + id, { signal: AbortSignal.any([load.signal, AbortSignal.timeout(12000)]) });
     if (load.signal.aborted || !dialog.open || account !== user || id !== detailId) return false;
-    renderDetail(alert);
+    renderDetail(alert, performance.now() - started);
     if (detailLoadFeedback) feedback.textContent = '';
     detailLoadFeedback = false;
     return true;
