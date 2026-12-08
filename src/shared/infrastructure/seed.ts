@@ -11,8 +11,8 @@ export async function seedDemo(client: SeedClient, input: Record<string, string 
   const parsed = secretsSchema.safeParse(input);
   if (!parsed.success) throw new Error('Missing or invalid seed variables: ' + parsed.error.issues.map(issue => issue.path.join('.')).join(', '));
   const secrets = parsed.data;
-  const stationA = await client.station.upsert({ where: { code: 'MGG-DEMO' }, update: {}, create: { code: 'MGG-DEMO', name: 'Manggarai (demo)' } });
-  const stationB = await client.station.upsert({ where: { code: 'THB-DEMO' }, update: {}, create: { code: 'THB-DEMO', name: 'Tanah Abang (demo)' } });
+  const stationA = await client.station.upsert({ where: { code: 'MRI' }, update: {}, create: { code: 'MRI', name: 'Manggarai' } });
+  const stationB = await client.station.upsert({ where: { code: 'THB' }, update: {}, create: { code: 'THB', name: 'Tanah Abang' } });
 
   async function account(username: string, role: 'SUPER_ADMIN' | 'STATION_SECURITY', stationId: string | null, plaintext: string) {
     const existing = await client.adminUser.findUnique({ where: { username } });

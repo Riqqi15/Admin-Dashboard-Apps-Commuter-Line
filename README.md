@@ -12,6 +12,10 @@ Setelah mengikuti [setup database lokal](#database-lokal) dan menjalankan `npm r
 
 Gunakan origin yang sama untuk dashboard dan API. Untuk `.env` lokal lama, set `CORS_ORIGIN=http://127.0.0.1:3000` lalu mulai ulang API. Sesuaikan origin jika memakai port lain atau reverse proxy HTTPS. Lihat [panduan verifikasi PGR-12](docs/pgr-12-dashboard-verification.md) untuk aturan akses dan skenario simulator. [Pratinjau statis](web/preview/login.html) masih dapat dibuka dari folder lokal untuk mencoba desain dengan data contoh.
 
+### Data demo
+
+`npm run demo:reset` menampilkan isi DB demo yang akan dihapus (dry-run). `npm run demo:reset -- --yes` mengosongkan `timetable_admin` lokal lalu mengisinya dengan 10 stasiun KRL, petugas, riwayat 14 hari, dan penumpang fiktif. Kode stasiun adalah identitas data demo. Akun `superadmin`, `security.manggarai`, dan `security.tanahabang` memakai sandi di `.env.seed.local` dan wajib menggantinya saat masuk.
+
 ## Menjalankan lokal
 
 Gunakan Node.js 24. Dari folder repository:
