@@ -7,6 +7,10 @@
     <link rel="stylesheet" href="assets/css/commuter-theme.css">
     <link rel="stylesheet" href="assets/css/dashboard.css">
     <link rel="stylesheet" href="assets/css/admin.css">
+    <link rel="stylesheet" href="vendor/open-props/sizes.min.css">
+    <link rel="stylesheet" href="vendor/open-props/fonts.min.css">
+    <link rel="stylesheet" href="assets/css/extensions.css">
+    <script type="module" src="dashboard-extensions.js"></script>
     <script type="module" src="assets/js/admin.js"></script>
   </head>
   <body>
@@ -45,6 +49,10 @@
           <a href="#overview">Ringkasan</a>
           <a href="#alerts">Daftar alert</a>
           <a href="#audit" id="audit-link" hidden>Log aktivitas</a>
+          <a href="#usage" id="usage-link" hidden>Pemakaian</a>
+          <a href="#stations" id="stations-link" hidden>Stasiun</a>
+          <a href="#staff" id="staff-link" hidden>Petugas</a>
+          <a href="#installations" id="installations-link" hidden>Instalasi mobile</a>
         </nav>
         <div class="account-panel">
           <p id="account-name"></p>
@@ -126,6 +134,10 @@
             <button class="secondary-button" id="audit-next" type="button" aria-label="Halaman log berikutnya" disabled>Berikutnya</button>
           </div>
         </section>
+        <section class="commuter-card alert-panel" id="usage" hidden></section>
+        <section class="commuter-card alert-panel" id="stations" hidden></section>
+        <section class="commuter-card alert-panel" id="staff" hidden></section>
+        <section class="commuter-card alert-panel" id="installations" hidden></section>
       </main>
     </div>
 

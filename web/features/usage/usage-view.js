@@ -1,0 +1,67 @@
+import { fetchAll } from '../../shared/api.js';
+import { el, field, panel, row, select, table } from '../../shared/dom.js';
+import { formatDay } from '../../shared/format.js';
+import { dailyUsage } from './usage-data.js';
+
+const series = [['sessions', 'Sesi'], ['failed', 'Sesi gagal'], ['alerts', 'Alert']];
+const svgNs = 'http://www.w3.org/2000/svg';
+const svg = (tag, attributes, text) => {
+  const node = document.createElementNS(svgNs, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+function chart(days) {
+  const width = 720;
+  const height = 240;
+  const left = 32;
+  const bottom = 24;
+  const plot = height - bottom - 8;
+  const max = Math.max(1, ...days.flatMap(day => series.map(([key]) => day[key])));
+  const slot = (width - left) / days.length;
+  const bar = Math.max(2, (slot - 4) / series.length);
+  const labelEvery = Math.ceil(days.length / 8);
+  const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'usage-chart', role: 'img', 'aria-label': 'Grafik pemakaian harian; angka lengkap ada pada tabel di bawahnya' });
+  for (const value of [0, Math.ceil(max / 2), max]) {
+    const y = 8 + plot - (value / max) * plot;
+    root.append(svg('line', { x1: left, x2: width, y1: y, y2: y, class: 'grid' }), svg('text', { x: left - 6, y: y + 4, 'text-anchor': 'end' }, value));
+  }
+  days.forEach((day, index) => {
+    const x = left + index * slot + 2;
+    series.forEach(([key, label], position) => {
+      const size = (day[key] / max) * plot;
+      const rect = svg('rect', { x: x + position * bar, y: 8 + plot - size, width: bar - 1, height: size, class: key });
+      rect.append(svg('title', {}, `${formatDay(day.date)} · ${label}: ${day[key]}`));
+      root.append(rect);
+    });
+    if (index % labelEvery === 0) root.append(svg('text', { x: x + (slot - 4) / 2, y: height - 8, 'text-anchor': 'middle' }, formatDay(day.date)));
+  });
+  return root;
+}
+
+export async function mountUsage(host, user) {
+  const range = select([['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari']], '14');
+  const controls = [field('Rentang', range)];
+  let station;
+  if (user.role === 'SUPER_ADMIN') {
+    const stations = await fetchAll('/stations');
+    station = select([['', 'Semua stasiun'], ...stations.map(item => [item.id, item.name])]);
+    controls.push(field('Stasiun', station));
+  }
+  const load = panel(host, 'Pemakaian harian', controls, async () => {
+    const days = await dailyUsage(Number(range.value), station?.value);
+    const totals = days.reduce((sum, day) => sum + day.sessions, 0);
+    const legend = el('ul', { className: 'usage-legend' },
+      ...series.map(([key, label]) => el('li', {}, el('span', { className: 'swatch ' + key }), label)));
+    const rows = [...days].reverse().map(day => row(formatDay(day.date), day.sessions, day.failed, day.alerts));
+    return {
+      nodes: [legend, chart(days), table(['Tanggal (UTC)', 'Sesi', 'Sesi gagal', 'Alert'], rows, 'Tabel pemakaian harian')],
+      message: totals ? `${totals} sesi dalam ${days.length} hari terakhir` : 'Belum ada sesi pada rentang ini. Pilih rentang lain.',
+    };
+  });
+  range.addEventListener('change', load);
+  station?.addEventListener('change', load);
+  await load();
+  return load;
+}

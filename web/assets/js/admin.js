@@ -224,6 +224,7 @@ function showLogin(message = '') {
   user = undefined;
   saveCsrf(null);
   clearDashboard();
+  document.dispatchEvent(new CustomEvent('admin:signout'));
   byId('dashboard-view').hidden = true;
   byId('auth-view').hidden = false;
   byId('password-form').reset();
@@ -327,6 +328,7 @@ function showDashboard() {
   byId('account-role').textContent = isAdmin() ? 'Super Admin' : 'Petugas Stasiun';
   byId('alert-station-field').hidden = byId('audit').hidden = byId('audit-link').hidden = !isAdmin();
   void refreshDashboard(true);
+  document.dispatchEvent(new CustomEvent('admin:session', { detail: user }));
   const connection = new EventSource('/api/v1/alerts/stream');
   stream = connection;
   connection.addEventListener('open', async () => {
@@ -576,6 +578,7 @@ document.addEventListener('visibilitychange', async () => {
   refreshLiveDetail();
 });
 
+document.addEventListener('admin:stations-changed', () => void refreshDashboard(true));
 byId('startup-help').hidden = true;
 if (csrf) {
   request('/auth/me').then(enterSession, error => showLogin(error.status === 401 ? 'Sesi berakhir. Masuk kembali.' : errorMessage(error)));

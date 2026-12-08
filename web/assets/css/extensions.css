@@ -1,0 +1,72 @@
+/* Styles for the added sections. Flat, neutral borders; the primary colour is kept for actions. */
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--size-3);
+}
+
+.panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-3);
+}
+
+.panel-controls label span,
+.alert-detail label span {
+  display: block;
+  margin-bottom: var(--size-1);
+  font-size: var(--font-size-0);
+  font-weight: var(--font-weight-6);
+}
+
+.panel-status {
+  padding: var(--size-3) 1.25rem;
+  border-top: 1px solid var(--commuter-border);
+}
+
+.alert-table .number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2);
+}
+
+.usage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4);
+  margin: 0;
+  padding: 0 1.25rem var(--size-2);
+  list-style: none;
+  font-size: var(--font-size-0);
+}
+
+.swatch {
+  display: inline-block;
+  width: var(--size-3);
+  height: var(--size-3);
+  margin-right: var(--size-1);
+}
+
+.swatch.sessions { background: var(--commuter-primary); }
+.swatch.failed { background: #b45309; }
+.swatch.alerts { background: #64748b; }
+
+.usage-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0 1.25rem var(--size-3);
+}
+
+.usage-chart .sessions { fill: var(--commuter-primary); }
+.usage-chart .failed { fill: #b45309; }
+.usage-chart .alerts { fill: #64748b; }
+.usage-chart .grid { stroke: var(--commuter-border); }
+.usage-chart text { fill: var(--commuter-muted); font-size: 11px; }
