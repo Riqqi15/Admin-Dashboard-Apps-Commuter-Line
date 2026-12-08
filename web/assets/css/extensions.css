@@ -70,3 +70,14 @@
 .usage-chart .alerts { fill: #64748b; }
 .usage-chart .grid { stroke: var(--commuter-border); }
 .usage-chart text { fill: var(--commuter-muted); font-size: 11px; }
+
+/* The page is long now: keep the navigation in view on wide screens. */
+@media (min-width: 46.01rem) {
+  .dashboard-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
