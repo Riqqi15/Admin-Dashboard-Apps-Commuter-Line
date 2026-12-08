@@ -13,7 +13,7 @@ Setiap penyelesaian memerlukan catatan berisi 1–1.000 karakter sesudah spasi a
 
 ## Cek pratinjau di browser
 
-1. Buka [halaman login](../web/login.html) dari folder lokal dan pilih **Buka pratinjau dashboard**.
+1. Buka [halaman login](../web/preview/login.html) dari folder lokal dan pilih **Buka pratinjau dashboard**.
 2. Pilih **Petugas Manggarai** dan pastikan ringkasan serta daftar hanya menampilkan Manggarai. Buka alert **Baru**, pilih **Ambil alert**, lalu selesaikan dengan catatan. Periksa label status dan jumlah alert belum selesai. Catatan kosong atau berisi spasi harus ditolak.
 3. Pilih **Petugas Tanah Abang** dan buka alert **Ditangani** yang diambil akun lain. Tombol penyelesaian tidak tersedia. Pilih **Super Admin**, filter ke Tanah Abang, dan buka alert yang sama. Super Admin dapat menyelesaikannya dengan catatan.
 4. Muat ulang halaman untuk mengembalikan data contoh.

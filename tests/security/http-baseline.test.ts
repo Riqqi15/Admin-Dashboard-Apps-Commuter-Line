@@ -23,10 +23,10 @@ describe('HTTP security baseline', () => {
     const dashboard = await client.get('/admin/');
     expect(dashboard.status).toBe(200);
     expect(dashboard.type).toBe('text/html');
-    expect(dashboard.text).toContain('src="admin.js"');
+    expect(dashboard.text).toContain('src="assets/js/admin.js"');
     expect(dashboard.headers['content-security-policy']).toContain("script-src 'self'");
     expect(dashboard.headers['content-security-policy']).toContain("connect-src 'self'");
-    const script = await client.get('/admin/admin.js');
+    const script = await client.get('/admin/assets/js/admin.js');
     expect(script.status).toBe(200);
     expect(script.headers['x-content-type-options']).toBe('nosniff');
     expect((await client.get('/health')).headers['content-security-policy']).toContain("script-src 'none'");

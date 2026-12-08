@@ -10,7 +10,7 @@ Collection Postman dan Environment lokal tersedia, termasuk request analytics, a
 
 Setelah mengikuti [setup database lokal](#database-lokal) dan menjalankan `npm run dev`, buka [Dashboard Admin](http://127.0.0.1:3000/admin/). Masuk dengan akun demo dari `.env.seed.local` dan ganti kata sandi sementara saat diminta. Super Admin dapat memantau semua stasiun dan melihat log aktivitas. Petugas hanya dapat mengakses stasiun penugasannya.
 
-Gunakan origin yang sama untuk dashboard dan API. Untuk `.env` lokal lama, set `CORS_ORIGIN=http://127.0.0.1:3000` lalu mulai ulang API. Sesuaikan origin jika memakai port lain atau reverse proxy HTTPS. Lihat [panduan verifikasi PGR-12](docs/pgr-12-dashboard-verification.md) untuk aturan akses dan skenario simulator. [Pratinjau statis](web/login.html) masih dapat dibuka dari folder lokal untuk mencoba desain dengan data contoh.
+Gunakan origin yang sama untuk dashboard dan API. Untuk `.env` lokal lama, set `CORS_ORIGIN=http://127.0.0.1:3000` lalu mulai ulang API. Sesuaikan origin jika memakai port lain atau reverse proxy HTTPS. Lihat [panduan verifikasi PGR-12](docs/pgr-12-dashboard-verification.md) untuk aturan akses dan skenario simulator. [Pratinjau statis](web/preview/login.html) masih dapat dibuka dari folder lokal untuk mencoba desain dengan data contoh.
 
 ## Menjalankan lokal
 
