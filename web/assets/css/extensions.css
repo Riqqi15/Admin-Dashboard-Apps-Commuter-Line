@@ -71,7 +71,7 @@
 .usage-chart .grid { stroke: var(--commuter-border); }
 .usage-chart text { fill: var(--commuter-muted); font-size: 11px; }
 
-/* The page is long now: keep the navigation in view on wide screens. */
+/* Keep the navigation in view on wide screens. */
 @media (min-width: 46.01rem) {
   .dashboard-sidebar {
     position: sticky;
@@ -81,3 +81,185 @@
     overflow-y: auto;
   }
 }
+
+.page-off { display: none !important; }
+
+
+/* A #hash load must not scroll past the page title. */
+.dashboard-main > section[id] { scroll-margin-top: 12rem; }
+
+.panel-controls a { color: var(--commuter-primary); font-weight: var(--font-weight-6); }
+
+/* Layout patterns referenced from Tabler (MIT); no code copied. Colours stay on the Commuter palette. */
+:root {
+  --commuter-control-radius: 8px;
+  --commuter-card-radius: 10px;
+}
+
+body { font-size: 0.9375rem; }
+
+.dashboard-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--commuter-surface);
+  border-inline-end: 1px solid var(--commuter-border);
+}
+
+.dashboard-sidebar .brand { font-size: var(--font-size-3); }
+
+.account-panel {
+  margin-top: auto;
+  padding-top: var(--size-3);
+  border-top: 1px solid var(--commuter-border);
+}
+
+.account-panel p { margin: 0; }
+
+.dashboard-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--size-4);
+  max-width: 90rem;
+  padding: clamp(1rem, 2.5vw, 2rem);
+}
+
+.dashboard-main > * { min-width: 0; }
+.dashboard-main .alert-panel { margin-top: 0; overflow: hidden; }
+.dashboard-main > .feedback:empty { display: none; }
+
+.dashboard-header {
+  align-items: center;
+  margin-bottom: 0;
+  padding-bottom: var(--size-3);
+  border-bottom: 1px solid var(--commuter-border);
+}
+
+.dashboard-header h1 { margin: 0; font-size: var(--font-size-4); }
+.dashboard-header p { margin: var(--size-1) 0 0; }
+
+/* The cards label themselves; the heading stays for screen readers. */
+#overview-title {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.metrics { margin-top: 0; gap: var(--size-4); }
+.metric dt { font-size: var(--font-size-0); }
+
+.alert-header h2 { margin: 0; font-size: var(--font-size-2); }
+
+.alert-table th,
+.alert-table td { padding-block: 0.5rem; vertical-align: middle; }
+
+.alert-table thead th {
+  color: var(--commuter-muted);
+  font-size: var(--font-size-0);
+  font-weight: var(--font-weight-6);
+}
+
+.alert-table tbody tr:hover { background: var(--commuter-background); }
+
+#usage .usage-chart { max-height: 20rem; }
+#trend .usage-chart { max-height: 17rem; }
+.panel-status { margin: 0; font-size: var(--font-size-0); }
+
+@media (min-width: 75rem) {
+  .dashboard-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dashboard-main > * { grid-column: 1 / -1; }
+  .dashboard-main:has(> #station-failures) > #trend { grid-column: span 2; }
+  .dashboard-main > #station-failures { grid-column: span 1; order: 1; }
+  .dashboard-main > #open-alerts,
+  .dashboard-main > #alerts,
+  .dashboard-main > #audit,
+  .dashboard-main > #usage,
+  .dashboard-main > #stations,
+  .dashboard-main > #staff,
+  .dashboard-main > #installations { order: 2; }
+  #station-failures .table-scroll table { min-width: 0; }
+  #station-failures .alert-table th,
+  #station-failures .alert-table td { padding-inline: 0.625rem; }
+}
+
+@media (max-width: 46rem) {
+  .dashboard-sidebar { border-inline-end: 0; }
+  .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--size-2); }
+  .metric { padding: var(--size-2) var(--size-3); }
+}
+
+/* Sidebar one shade off the page background; purple marks the active item only. */
+.dashboard-sidebar {
+  background: #f1f1f7;
+  border-inline-end: 1px solid var(--commuter-border);
+}
+
+.dashboard-sidebar .dashboard-nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--size-3);
+}
+
+.dashboard-sidebar .dashboard-nav a[hidden] { display: none; }
+
+.dashboard-sidebar .dashboard-nav a:hover { background: var(--commuter-surface); }
+
+.dashboard-sidebar .dashboard-nav a[aria-current="page"] {
+  background: var(--commuter-primary-soft);
+  color: var(--commuter-primary-dark);
+}
+
+.nav-icon { width: 1.125rem; height: 1.125rem; flex: none; }
+
+@media (max-width: 46rem) {
+  .dashboard-sidebar { border-inline-end: 0; }
+}
+
+.dashboard-main {
+  --page-pad: clamp(1rem, 2.5vw, 2rem);
+  max-width: none;
+  padding: var(--page-pad);
+}
+
+.dashboard-header {
+  margin: calc(-1 * var(--page-pad)) calc(-1 * var(--page-pad)) 0;
+  padding: var(--size-3) var(--page-pad);
+  background: var(--commuter-surface);
+}
+
+.metric-note {
+  margin: var(--size-1) 0 0;
+  color: var(--commuter-muted);
+  font-size: var(--font-size-0);
+}
+
+.metrics .metric dd.metric-note { font-size: var(--font-size-0); font-weight: var(--font-weight-4); }
+
+@media (min-width: 46.01rem) {
+  .dashboard-header { position: sticky; top: 0; z-index: 2; }
+}
+
+/* Cards clip overflow, so draw the focus ring inside or only its top and bottom show. */
+.table-scroll:focus-visible { outline-offset: -2px; }
+
+@media (max-width: 46rem) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Buttons: icon beside the label, colour by intent */
+.button-icon { width: 1em; height: 1em; margin-inline-end: 0.45em; vertical-align: -0.125em; flex: none; }
+button { white-space: nowrap; }
+button[data-variant="primary"][data-variant] { background: var(--commuter-primary); border-color: var(--commuter-primary); color: #fff; }
+button[data-variant="primary"][data-variant]:hover:enabled { background: var(--commuter-primary-dark); color: #fff; }
+button[data-variant="warning"][data-variant] { border-color: #e2b98a; background: #fff8ef; color: #8a4b08; }
+button[data-variant="warning"][data-variant]:hover:enabled { background: #fdeedb; color: #8a4b08; }
+button[data-variant="danger"][data-variant] { border-color: #e8b4b4; background: #fff5f5; color: #a32121; }
+button[data-variant="danger"][data-variant]:hover:enabled { background: #fde6e6; color: #a32121; }
+button[data-variant="neutral"][data-variant] { border-color: var(--commuter-border); background: var(--commuter-surface); color: var(--commuter-text); }
+button[data-variant="neutral"][data-variant]:hover:enabled { background: var(--commuter-background); color: var(--commuter-text); }
+
+/* Four summary cards: one row when there is room, otherwise two by two. */
+.metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 64rem) { .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

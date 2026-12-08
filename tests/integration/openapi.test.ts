@@ -14,7 +14,7 @@ const mountedRoutes = [
   'get /api/v1/stations', 'post /api/v1/stations', 'patch /api/v1/stations/{id}',
   'get /api/v1/staff', 'post /api/v1/staff', 'patch /api/v1/staff/{id}', 'post /api/v1/staff/{id}/reset-password',
   'post /api/v1/installations', 'get /api/v1/installations', 'post /api/v1/installations/{id}/revoke',
-  'post /api/v1/ingest/sessions', 'post /api/v1/ingest/events',
+  'get /api/v1/ingest/stations', 'post /api/v1/ingest/sessions', 'post /api/v1/ingest/events',
   'get /api/v1/alerts', 'get /api/v1/alerts/stream', 'get /api/v1/alerts/{id}', 'patch /api/v1/alerts/{id}/acknowledge', 'patch /api/v1/alerts/{id}/resolve',
   'get /api/v1/dashboard/summary', 'get /api/v1/analytics/usage', 'get /api/v1/audit-logs',
 ].sort();

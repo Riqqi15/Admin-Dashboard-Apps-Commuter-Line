@@ -18,7 +18,7 @@ export const prismaStaffRepository = (db: Tx): StaffRepository => ({
   stationStatus: stationId => db.station.findUnique({ where: { id: stationId }, select: { isActive: true } }),
 
   create: ({ username, stationId, passwordHash }) => db.adminUser.create({
-    data: { username, stationId, passwordHash, role: 'STATION_SECURITY', mustChangePassword: true }, select: staffSelect,
+    data: { username, stationId, passwordHash, role: 'STATION_SECURITY', mustChangePassword: false }, select: staffSelect,
   }),
 
   update: (id, changes) => db.adminUser.update({ where: { id }, data: {
@@ -27,7 +27,7 @@ export const prismaStaffRepository = (db: Tx): StaffRepository => ({
     ...(changes.isActive !== undefined ? { isActive: changes.isActive } : {}),
   }, select: staffSelect }),
 
-  setTemporaryPassword: (id, passwordHash) => db.adminUser.update({ where: { id }, data: { passwordHash, mustChangePassword: true }, select: staffSelect }),
+  setTemporaryPassword: (id, passwordHash) => db.adminUser.update({ where: { id }, data: { passwordHash, mustChangePassword: false }, select: staffSelect }),
 
   async revokeSessions(userId) {
     await db.adminSession.updateMany({ where: { adminUserId: userId, revokedAt: null }, data: { revokedAt: new Date() } });

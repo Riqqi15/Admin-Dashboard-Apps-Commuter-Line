@@ -12,7 +12,7 @@ const svg = (tag, attributes, text) => {
   return node;
 };
 
-function chart(days) {
+export function usageChart(days) {
   const width = 720;
   const height = 240;
   const left = 32;
@@ -40,6 +40,9 @@ function chart(days) {
   return root;
 }
 
+export const usageLegend = () => el('ul', { className: 'usage-legend' },
+  ...series.map(([key, label]) => el('li', {}, el('span', { className: 'swatch ' + key }), label)));
+
 export async function mountUsage(host, user) {
   const range = select([['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari']], '14');
   const controls = [field('Rentang', range)];
@@ -52,11 +55,9 @@ export async function mountUsage(host, user) {
   const load = panel(host, 'Pemakaian harian', controls, async () => {
     const days = await dailyUsage(Number(range.value), station?.value);
     const totals = days.reduce((sum, day) => sum + day.sessions, 0);
-    const legend = el('ul', { className: 'usage-legend' },
-      ...series.map(([key, label]) => el('li', {}, el('span', { className: 'swatch ' + key }), label)));
     const rows = [...days].reverse().map(day => row(formatDay(day.date), day.sessions, day.failed, day.alerts));
     return {
-      nodes: [legend, chart(days), table(['Tanggal (UTC)', 'Sesi', 'Sesi gagal', 'Alert'], rows, 'Tabel pemakaian harian')],
+      nodes: [usageLegend(), usageChart(days), table(['Tanggal (UTC)', 'Sesi', 'Sesi gagal', 'Alert'], rows, 'Tabel pemakaian harian')],
       message: totals ? `${totals} sesi dalam ${days.length} hari terakhir` : 'Belum ada sesi pada rentang ini. Pilih rentang lain.',
     };
   });

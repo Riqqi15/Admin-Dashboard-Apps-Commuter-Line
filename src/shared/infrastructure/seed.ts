@@ -19,7 +19,7 @@ export async function seedDemo(client: SeedClient, input: Record<string, string 
     if (existing && (existing.role !== role || existing.stationId !== stationId)) throw new Error('Seed account conflicts with existing station or role');
     if (!existing) {
       await client.adminUser.create({ data: {
-        username, role, stationId, mustChangePassword: true,
+        username, role, stationId, mustChangePassword: false,
         passwordHash: await hashPassword(plaintext),
       } });
     }

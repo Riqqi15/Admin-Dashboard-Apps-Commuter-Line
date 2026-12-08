@@ -8,6 +8,7 @@ const auditLabels = {
   STAFF_CREATED: 'Petugas ditambahkan', STAFF_UPDATED: 'Petugas diubah', STAFF_PASSWORD_RESET: 'Sandi petugas diatur ulang',
   ALERT_CREATED: 'Alert dibuat', ALERT_ACKNOWLEDGED: 'Alert diambil', ALERT_RESOLVED: 'Alert diselesaikan',
   ALERT_ACCESS_DENIED: 'Akses alert ditolak', RETENTION_RUN: 'Retensi data dijalankan',
+  INSTALLATION_REVOKED: 'Instalasi mobile dicabut',
 };
 const errorLabels = {
   400: 'Periksa kembali isian dan filter.',

@@ -58,7 +58,7 @@ async function fill(db, env, now) {
     let staffId = code === 'MRI' ? seeded.securityA.id : code === 'THB' ? seeded.securityB.id : undefined;
     if (!staffId) {
       // The password is random and discarded; set one from the Petugas screen when the account is needed.
-      const account = await db.adminUser.create({ data: { username: 'security.' + suffix, role: 'STATION_SECURITY', stationId: station.id, passwordHash: await hashPassword(randomBytes(24).toString('hex')) } });
+      const account = await db.adminUser.create({ data: { username: 'security.' + suffix, role: 'STATION_SECURITY', stationId: station.id, passwordHash: await hashPassword(randomBytes(24).toString('hex')), mustChangePassword: false } });
       staffId = account.id;
     }
     audit('STATION_CREATED', 'station', station.id, station.id, admin.id, opened);

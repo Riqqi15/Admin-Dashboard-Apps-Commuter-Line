@@ -36,6 +36,15 @@ describe('Mobile installations', () => {
     expect(await f.db.alert.findUniqueOrThrow({ where: { id: failed.body.data.alertId } })).toMatchObject({ stationId: f.stationA.id, status: 'NEW' });
   });
 
+  it('gives an installation the active stations and nothing without a credential', async () => {
+    const installation = await registerInstallation(f);
+    const result = await request(f.app).get('/api/v1/ingest/stations').set('Authorization', 'Bearer ' + installation.token);
+    expect(result.status).toBe(200);
+    expect(result.body.data.items).toContainEqual({ id: f.stationA.id, code: f.stationA.code, name: f.stationA.name });
+    expectError(await request(f.app).get('/api/v1/ingest/stations').set('Authorization', 'Bearer ' + 'c'.repeat(64)), 401, 'INVALID_INSTALLATION_TOKEN');
+    expectError(await request(f.app).get('/api/v1/ingest/stations'), 401, 'INVALID_INGEST_KEY');
+  });
+
   it('rejects missing, malformed, unknown and mismatched credentials', async () => {
     const installation = await registerInstallation(f);
     const input = mobilePayload();

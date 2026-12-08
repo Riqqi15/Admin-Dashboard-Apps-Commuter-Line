@@ -3,7 +3,7 @@ import { button, el, field, input, openDialog, panel, row, select, table } from 
 import { formatDateTime } from '../../shared/format.js';
 
 const password = () => input({ type: 'password', required: true, minLength: 12, maxLength: 128, autocomplete: 'new-password' });
-const passwordHint = 'Minimal 12 karakter. Petugas wajib menggantinya saat masuk.';
+const passwordHint = 'Minimal 12 karakter.';
 
 export async function mountStaff(host) {
   let load;
@@ -61,7 +61,7 @@ export async function mountStaff(host) {
     const rows = accounts.map(account => row(
       account.username,
       names.get(account.stationId) ?? 'Stasiun tidak tersedia',
-      account.isActive ? (account.mustChangePassword ? 'Aktif, wajib ganti sandi' : 'Aktif') : 'Nonaktif',
+      account.isActive ? 'Aktif' : 'Nonaktif',
       formatDateTime(account.lastLoginAt),
       el('div', { className: 'row-actions' }, button('Ubah', () => edit(account)), button('Reset sandi', () => reset(account))),
     ));

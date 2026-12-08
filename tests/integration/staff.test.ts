@@ -28,19 +28,19 @@ describe('Super Admin station and staff management', () => {
     expect((await request(f.app).get('/api/v1/stations?pageSize=10000').set('Cookie', admin.cookie)).status).toBe(400);
   });
 
-  it('creates station-security accounts only, with hashed temporary passwords and one active station', async () => {
+  it('creates station-security accounts only, usable without a forced password change, with one active station', async () => {
     const admin = await f.login();
     const body = { username: '  ' + f.prefix.toUpperCase() + '.new  ', password: fixturePassword, stationId: f.stationA.id };
     const created = await request(f.app).post('/api/v1/staff').set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).send(body);
     expect(created.status).toBe(201);
-    expect(created.body.data).toMatchObject({ username: f.prefix + '.new', role: 'STATION_SECURITY', stationId: f.stationA.id, mustChangePassword: true, lastLoginAt: null });
+    expect(created.body.data).toMatchObject({ username: f.prefix + '.new', role: 'STATION_SECURITY', stationId: f.stationA.id, mustChangePassword: false, lastLoginAt: null });
     expect(created.text).not.toMatch(/passwordHash|tokenHash|csrfTokenHash/);
     const stored = await f.db.adminUser.findUniqueOrThrow({ where: { id: created.body.data.id } });
     expect(await verify(stored.passwordHash, fixturePassword)).toBe(true);
     expectError(await request(f.app).post('/api/v1/staff').set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).send(body), 409, 'CONFLICT');
     expectError(await request(f.app).post('/api/v1/staff').set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).send({ ...body, username: f.prefix + '.bad', stationId: randomUUID() }), 404, 'NOT_FOUND');
     const login = await f.login(stored.username);
-    expect((await request(f.app).get('/api/v1/stations').set('Cookie', login.cookie)).status).toBe(403);
+    expect((await request(f.app).get('/api/v1/stations').set('Cookie', login.cookie)).status).toBe(200);
     expect((await request(f.app).get('/api/v1/auth/me').set('Cookie', login.cookie)).status).toBe(200);
     const staff = await request(f.app).get('/api/v1/staff').set('Cookie', admin.cookie);
     expect(staff.status).toBe(200);
@@ -75,7 +75,7 @@ describe('Super Admin station and staff management', () => {
     const password = 'Reset-fixture-passphrase-2026!';
     const reset = await request(f.app).post('/api/v1/staff/' + f.securityB.id + '/reset-password').set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).send({ newPassword: password });
     expect(reset.status).toBe(200);
-    expect(reset.body.data.mustChangePassword).toBe(true);
+    expect(reset.body.data.mustChangePassword).toBe(false);
     expect(reset.text).not.toContain(password);
     expect((await request(f.app).get('/api/v1/auth/me').set('Cookie', staff.cookie)).status).toBe(401);
     expect((await f.login(f.securityB.username)).result.status).toBe(401);

@@ -111,6 +111,10 @@ function build() {
         parameters: idPath, responses: { ...ok('Installation revoked'), ...errors('400', '401', '403', '404') },
       }) },
 
+      '/api/v1/ingest/stations': { get: {
+        tags: ['Ingest'], summary: 'List active stations (id, code, name) for ingest clients', security: ingest,
+        responses: { ...ok('Active stations'), ...errors('401', '429', '501', '503') },
+      } },
       '/api/v1/ingest/sessions': { post: {
         tags: ['Ingest'], summary: 'Create a confirmed camera session (simulator key, or installation token with source MOBILE; idempotent by externalSessionId)', security: ingest,
         requestBody: body(sessionSchema, { externalSessionId: '6f1c2b0e-8f7a-4c1e-9a52-2d6f3c1b9e01', externalUserId: 'mobile-user-id', displayName: 'Nama pengguna', phone: '081234567890', stationId: '2b7e1c3a-5d4f-4e6a-8b9c-0d1e2f3a4b5c', stationConfirmed: true, startedAt: '2026-10-28T08:00:00Z', source: 'MOBILE' }),

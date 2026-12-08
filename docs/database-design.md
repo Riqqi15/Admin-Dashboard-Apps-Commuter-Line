@@ -52,7 +52,7 @@ erDiagram
 | 'role' | 'AdminRole' | Wajib |
 | 'station_id' | UUID nullable | Wajib bagi 'STATION_SECURITY', harus null bagi 'SUPER_ADMIN' |
 | 'is_active' | boolean | Default true |
-| 'must_change_password' | boolean | Default true untuk akun baru/reset |
+| 'must_change_password' | boolean | Default skema true; akun petugas baru/reset dan seed diset false |
 | 'last_login_at' | timestamptz nullable | Diisi saat login berhasil; tampil di daftar staff |
 | 'created_at', 'updated_at' | timestamptz | Wajib |
 

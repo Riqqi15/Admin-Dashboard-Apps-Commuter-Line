@@ -60,7 +60,7 @@ Kontrak yang sudah tersedia:
 - Cookie memakai `HttpOnly`, `SameSite=Strict`, `Path=/api/v1`, serta `Secure` pada production. Sesi memiliki masa berlaku absolut 8 jam; database hanya menyimpan HMAC SHA-256 token sesi dan CSRF, dengan domain hash terpisah.
 - `GET /auth/me` mengembalikan `data` berisi `id`, `username`, `role`, `stationId`, dan `mustChangePassword`. Password/hash/token internal tidak dikirim. CSRF token diperoleh saat login atau ganti sandi; simpan secara lokal pada client, dan login ulang bila token tersebut hilang.
 - `POST /auth/change-password` menerima `{"currentPassword":"...","newPassword":"..."}`. Sandi baru 12-128 karakter, berbeda dari sandi lama. Sukses HTTP 200 dengan `data.user` dan CSRF baru, serta cookie sesi baru. Semua sesi lama dicabut, termasuk cookie sebelum rotasi; masa berlaku absolut sesi yang sedang dipakai tidak diperpanjang.
-- Akun baru/reset memiliki `mustChangePassword=true`. Sebelum mengganti sandi, hanya profil, ganti sandi, dan logout yang dapat digunakan. Endpoint bisnis mengembalikan HTTP 403 `PASSWORD_CHANGE_REQUIRED`.
+- Akun petugas baru/reset langsung `mustChangePassword=false` (tidak diwajibkan ganti sandi). Bila sebuah akun ditandai `true`: Sebelum mengganti sandi, hanya profil, ganti sandi, dan logout yang dapat digunakan. Endpoint bisnis mengembalikan HTTP 403 `PASSWORD_CHANGE_REQUIRED`.
 - Logout menerima POST tanpa body atau `{}`, membutuhkan cookie dan `X-CSRF-Token`, mencabut sesi, menghapus cookie, dan mengembalikan `data.loggedOut=true` (HTTP 200).
 - Semua mutasi berbasis cookie memerlukan `X-CSRF-Token` dari sesi yang sama. Origin yang dikirim harus tepat sama dengan allowlist; `Sec-Fetch-Site: cross-site` ditolak. Request Postman tanpa Origin tetap memerlukan cookie/CSRF untuk mutasi. Login hanya menerima `application/json`.
 - Sesi yang kedaluwarsa/dicabut atau akun/stasiun yang nonaktif ditolak HTTP 401. Login dengan username tidak dikenal, sandi salah, atau akun/stasiun nonaktif memakai pesan generik yang sama.
@@ -91,7 +91,7 @@ Body implementasi saat ini (field tambahan ditolak):
 | GET `/staff` | `page`, `pageSize`, `stationId` opsional; hanya Super Admin | 200, `data.items`, `total`, `page`, `pageSize` |
 | POST `/staff` | `username`, `password` (12-128 karakter), `stationId` aktif | 201, `data` petugas |
 | PATCH `/staff/:id` | Minimal satu dari `username`, `stationId` aktif, `isActive` | 200, `data` petugas |
-| POST `/staff/:id/reset-password` | `newPassword` (12-128 karakter), ditentukan Super Admin | 200, `data` petugas dengan `mustChangePassword=true` |
+| POST `/staff/:id/reset-password` | `newPassword` (12-128 karakter), ditentukan Super Admin | 200, `data` petugas dengan `mustChangePassword=false` |
 
 Daftar dan detail staff memuat `lastLoginAt` (null sebelum login pertama). Staff-management hanya mengelola akun `STATION_SECURITY`. Field `role`, `passwordHash`, dan `mustChangePassword` tidak boleh diatur client. ID akun Super Admin pada route staff mengembalikan scoped 404. Sandi reset tidak dikembalikan oleh API; operator menyimpan sandi yang ia masukkan secara lokal.
 
@@ -155,6 +155,8 @@ Development memakai ingest key simulator. Aplikasi mobile tidak boleh memegang s
 | POST `/installations` | Terbuka, 20 per jam per IP, body kosong `{}` | 201, `data.installationId` dan `data.token` (64 heksadesimal, hanya ditampilkan sekali; server menyimpan HMAC-nya) |
 | GET `/installations` | Super Admin | 200, `items` berisi `id`, `createdAt`, `revokedAt`, `sessionCount`; token tidak pernah dikembalikan |
 | POST `/installations/:id/revoke` | Super Admin + CSRF | 200, idempoten; token berhenti berlaku. Audit `INSTALLATION_REVOKED` (aktor, tanpa token) |
+
+`GET /ingest/stations` (kredensial ingest yang sama) mengembalikan `data.items` berisi `id`, `code`, `name` stasiun aktif, agar aplikasi dapat mencocokkan kode stasiun ke `stationId`.
 
 Aplikasi mengirim `Authorization: Bearer <token>` dan `source: "MOBILE"` pada ingest. Token tidak dikenal, salah bentuk, atau sudah dicabut: 401 `INVALID_INSTALLATION_TOKEN` (tidak pernah jatuh ke key simulator). `source` pada payload harus cocok dengan kredensial (403 `INGEST_SOURCE_MISMATCH`), dan sebuah instalasi hanya dapat membaca/menulis sesi yang ia buat sendiri. Batas 60 request/menit berlaku per instalasi. Jalur ini berfungsi di production; key simulator tetap tertutup di production (501).
 

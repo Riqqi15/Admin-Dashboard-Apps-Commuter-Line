@@ -80,7 +80,7 @@ async function main() {
     ] : collection.item.slice(0, 5).flatMap(folder => structuredClone(folder.item));
     if (!camera) requests.push(
       copy('Logout', 'Logout as Super Admin'), copy('Login as Station A Security', 'Login as Created Staff'),
-      copy('Require Temporary Password Change'), changeStaffPassword, ownStations,
+      changeStaffPassword, ownStations,
       copy('Deny Station Scope Override'), copy('Deny Staff List Access'), copy('Logout', 'Logout as Staff'),
       copy('Deny Unauthenticated Profile Access'), copy('Reject Invalid Credentials'),
     );

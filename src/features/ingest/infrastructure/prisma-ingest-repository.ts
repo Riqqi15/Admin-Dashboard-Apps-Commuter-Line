@@ -11,6 +11,7 @@ export const prismaIngestRepository = (db: Tx): IngestRepository => ({
   lockStationShared: stationId => lockStationShared(db, stationId),
   lockSessionForUpdate: sessionId => lockCameraSessionForUpdate(db, sessionId),
 
+  listActiveStations: () => db.station.findMany({ where: { isActive: true }, orderBy: { code: 'asc' }, select: { id: true, code: true, name: true } }),
   findSessionByExternalId: externalSessionId => db.cameraSession.findUnique({ where: { externalSessionId } }),
   findEventById: eventId => db.cameraEvent.findUnique({ where: { eventId }, include: { cameraSession: { include: { alert: true } } } }),
   findStation: id => db.station.findUnique({ where: { id }, select: { id: true, isActive: true } }),

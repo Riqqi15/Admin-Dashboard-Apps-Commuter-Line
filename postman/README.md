@@ -25,7 +25,7 @@ npm run postman:camera
 
 `postman:validate` tidak mengirim request. `postman:admin` otomatis menjalankan build, membuka server HTTP nyata pada port loopback sementara, dan memakai PostgreSQL lokal proyek dari `.env` (hanya port 5434/5435 dan database `timetable_admin`). Script menolak mode production.
 
-Workflow menjalankan **25 request / 61 assertion** dari Collection utama, meliputi:
+Workflow menjalankan **24 request / 58 assertion** dari Collection utama, meliputi:
 
 1. Health dan database readiness.
 2. Login Super Admin dengan sandi sementara, ganti sandi, dan profil.

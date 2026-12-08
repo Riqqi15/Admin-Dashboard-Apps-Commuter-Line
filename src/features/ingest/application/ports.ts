@@ -24,6 +24,7 @@ export type NewAlert = Readonly<{
 }>;
 
 export interface IngestRepository {
+  listActiveStations(): Promise<{ id: string; code: string; name: string }[]>;
   // Serializes an identifier even before its row exists (idempotent creation).
   lockIdentifier(kind: 'session' | 'event' | 'user', id: string): Promise<void>;
   lockStationShared(stationId: string): Promise<void>;

@@ -20,6 +20,9 @@ const publicSession = (session: StoredSession) => ({
 
 export function ingestUseCases(uow: UnitOfWork<IngestRepositories>, cipher: PiiCipher, fingerprint: PayloadFingerprint, ids: IdGenerator, notifier: AlertNotifier) {
   return {
+    // A phone only knows station codes; this maps them to the ids that sessions require.
+    stations: () => uow.run(({ ingest }) => ingest.listActiveStations()),
+
     async session(principal: IngestPrincipal, input: SessionInput) {
       const now = new Date();
       assertClaimedSource(principal, input.source);
