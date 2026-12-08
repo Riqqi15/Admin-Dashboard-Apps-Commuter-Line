@@ -39,13 +39,6 @@ h2 {
   overflow: hidden;
 }
 
-.login-card::before {
-  display: block;
-  height: 0.5rem;
-  background: var(--commuter-gradient);
-  content: "";
-}
-
 .login-content {
   padding: clamp(1.25rem, 5vw, 2.5rem);
 }
@@ -160,10 +153,6 @@ h2 {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.15;
-}
-
-.metric-alerts {
-  border-inline-start: 4px solid var(--commuter-primary);
 }
 
 .alert-panel {
