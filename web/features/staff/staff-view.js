@@ -18,7 +18,7 @@ export async function mountStaff(host) {
     const station = select(stationOptions(), stationOptions()[0]?.[0]);
     openDialog({
       title: 'Tambah petugas', description: passwordHint,
-      fields: [field('Nama pengguna', username), field('Kata sandi sementara', secret), field('Stasiun', station)],
+      fields: [field('Nama pengguna', username), field('Kata sandi', secret), field('Stasiun', station)],
       submitLabel: 'Simpan petugas',
       onSubmit: async () => {
         await api('/staff', { method: 'POST', data: { username: username.value, password: secret.value, stationId: station.value } });
@@ -46,7 +46,7 @@ export async function mountStaff(host) {
     const secret = password();
     openDialog({
       title: 'Atur ulang sandi ' + account.username, description: passwordHint,
-      fields: [field('Kata sandi sementara', secret)], submitLabel: 'Atur ulang sandi',
+      fields: [field('Kata sandi', secret)], submitLabel: 'Atur ulang sandi',
       onSubmit: async () => {
         await api(`/staff/${account.id}/reset-password`, { method: 'POST', data: { newPassword: secret.value } });
         await load();

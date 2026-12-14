@@ -17,6 +17,11 @@ const buttons = {
   'Terapkan filter log': ['M22 3H2l8 9.5V19l4 2v-8.5z'],
   Simpan: [check],
   'Simpan kata sandi': [check],
+  'Simpan petugas': [check],
+  'Simpan stasiun': [check],
+  'Simpan perubahan': [check],
+  'Atur ulang sandi': ['M15 7a5 5 0 11-4.9 6L3 20v-4h3v-3h3l1.1-1.1A5 5 0 0115 7zM16 8h.01', 'warning'],
+  'Cabut token': ['M12 22a10 10 0 100-20 10 10 0 000 20zM4.9 4.9l14.2 14.2', 'danger'],
   'Ambil alert': ['M18 8a6 6 0 00-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0'],
   'Selesaikan alert': [check],
 };
