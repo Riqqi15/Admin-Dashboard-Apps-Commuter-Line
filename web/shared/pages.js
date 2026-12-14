@@ -27,6 +27,10 @@ function showPage() {
   window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', showPage);
+window.addEventListener('hashchange', () => {
+  // Back/forward must not leave a modal from the previous page on top of the next one.
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  showPage();
+});
 // Deferred so admin.js has finished showing the links this role may open.
 document.addEventListener('admin:session', () => setTimeout(showPage));
