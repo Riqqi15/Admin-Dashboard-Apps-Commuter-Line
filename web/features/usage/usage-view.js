@@ -48,10 +48,22 @@ export async function mountUsage(host, user) {
   const range = select([['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari']], '14');
   const controls = [field('Rentang', range)];
   let station;
-  if (user.role === 'SUPER_ADMIN') {
+  // Rebuilds the station options, keeping the current choice, so stations added or renamed elsewhere appear here.
+  const fillStations = async () => {
+    const selected = station.value;
     const stations = await fetchAll('/stations');
-    station = select([['', 'Semua stasiun'], ...stations.map(item => [item.id, item.name])]);
+    station.replaceChildren(...select([['', 'Semua stasiun'], ...stations.map(item => [item.id, item.name])]).options);
+    station.value = stations.some(item => item.id === selected) ? selected : '';
+  };
+  if (user.role === 'SUPER_ADMIN') {
+    station = select([]);
+    await fillStations();
     controls.push(field('Stasiun', station));
+    const onStationsChanged = () => {
+      if (!station.isConnected) return document.removeEventListener('admin:stations-changed', onStationsChanged);
+      void fillStations().catch(() => {});
+    };
+    document.addEventListener('admin:stations-changed', onStationsChanged);
   }
   let shown = [];
   controls.push(button('Unduh CSV', () => downloadCsv(`pemakaian-${isoDay(new Date())}.csv`, [
@@ -71,5 +83,9 @@ export async function mountUsage(host, user) {
   range.addEventListener('change', load);
   station?.addEventListener('change', load);
   await load();
-  return load;
+  // "Muat ulang data" also refreshes the station list, like the alert and audit filters do.
+  return async () => {
+    if (station) await fillStations().catch(() => {});
+    await load();
+  };
 }
