@@ -32,6 +32,12 @@ describe('HTTP security baseline', () => {
     expect((await client.get('/health')).headers['content-security-policy']).toContain("script-src 'none'");
   });
 
+  it('redirects the site root to the admin UI', async () => {
+    const result = await request(app()).get('/');
+    expect(result.status).toBe(302);
+    expect(result.headers.location).toBe('/admin/');
+  });
+
   it('serves liveness independently of database, with security headers and server-generated IDs', async () => {
     for (const path of ['/health', '/health/live']) {
       const result = await request(app()).get(path).set('X-Request-Id', 'untrusted');

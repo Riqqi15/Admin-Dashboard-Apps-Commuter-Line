@@ -103,6 +103,7 @@ export function createApp(config: Env, logger: Logger = createLogger(config), ch
   }), express.static(resolve(__dirname, '../web'), { index: 'admin.html' }));
   app.use(security(config));
   app.use(cookieParser());
+  app.get('/', (_request, response) => { response.redirect('/admin/'); });
   app.get(['/health', '/health/live'], (_request, response) => {
     response.json({ success: true, data: { status: 'ok' } });
   });
