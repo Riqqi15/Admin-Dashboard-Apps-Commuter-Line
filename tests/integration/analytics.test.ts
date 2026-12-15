@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { adminFixture } from '../helpers/admin-api';
 import { alertFixture, ingestEvent, ingestSession, sessionPayload } from '../helpers/camera-api';
+import { wibDay } from '../../src/shared/domain/time';
 
 let f: Awaited<ReturnType<typeof adminFixture>>;
 beforeAll(async () => { f = await adminFixture(); });
@@ -40,7 +41,7 @@ describe('Dashboard summary', () => {
 describe('Analytics usage', () => {
   it('returns usage data for station security within date range', async () => {
     const a = await f.login(f.securityA.username);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = wibDay(new Date()).toISOString().slice(0, 10);
     const result = await request(f.app).get(`/api/v1/analytics/usage?from=${today}&to=${today}`).set('Cookie', a.cookie);
     expect(result.status).toBe(200);
     expect(result.body.data).toHaveProperty('items');
@@ -52,14 +53,14 @@ describe('Analytics usage', () => {
 
   it('rejects station security with stationId parameter', async () => {
     const a = await f.login(f.securityA.username);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = wibDay(new Date()).toISOString().slice(0, 10);
     const result = await request(f.app).get(`/api/v1/analytics/usage?from=${today}&to=${today}&stationId=${f.stationB.id}`).set('Cookie', a.cookie);
     expect(result.status).toBe(403);
   });
 
   it('allows Super Admin stationId filter', async () => {
     const admin = await f.login();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = wibDay(new Date()).toISOString().slice(0, 10);
     const result = await request(f.app).get(`/api/v1/analytics/usage?from=${today}&to=${today}&stationId=${f.stationA.id}`).set('Cookie', admin.cookie);
     expect(result.status).toBe(200);
     if (result.body.data.items.length > 0) {
@@ -116,7 +117,7 @@ describe('Audit logs', () => {
 
   it('filters by station, action, and date range', async () => {
     const admin = await f.login();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = wibDay(new Date()).toISOString().slice(0, 10);
     const byStation = await request(f.app).get('/api/v1/audit-logs?stationId=' + f.stationA.id).set('Cookie', admin.cookie);
     expect(byStation.status).toBe(200);
     if (byStation.body.data.items.length > 0) {

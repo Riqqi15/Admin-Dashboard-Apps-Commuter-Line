@@ -3,7 +3,7 @@
 Base path: '/api/v1'  
 Format: JSON UTF-8  
 ID publik: UUID  
-Waktu: ISO 8601 UTC
+Waktu: ISO 8601 UTC. Hari kalender (statistik harian, ringkasan hari ini, filter `from`/`to`) mengikuti WIB (UTC+7).
 
 Dokumen ini adalah kontrak desain. Dokumen OpenAPI 3.1 yang dihasilkan dari skema validasi Zod tersedia di `GET /api/v1/openapi.json` (tidak disajikan pada production) dan diuji agar cocok dengan seluruh route yang terpasang.
 
@@ -215,10 +215,10 @@ Status penting:
 
 Rentang tanggal dibatasi agar query tidak digunakan untuk DoS.
 
-- `GET /dashboard/summary` hanya menerima `stationId` opsional untuk Super Admin. Petugas mendapat scope dari akun aktif. Hasil memuat ringkasan UTC hari ini dan per stasiun, sesi aktif, serta alert belum selesai.
+- `GET /dashboard/summary` hanya menerima `stationId` opsional untuk Super Admin. Petugas mendapat scope dari akun aktif. Hasil memuat ringkasan hari ini (WIB) dan per stasiun, sesi aktif, serta alert belum selesai.
 - `GET /analytics/usage` menerima `from` dan `to` format `YYYY-MM-DD` (inklusif, default 7 hari terakhir), maksimal 31 hari, serta `stationId` hanya untuk Super Admin. Petugas dengan parameter stationId selalu ditolak. Sumber laporan adalah tabel agregat harian, sehingga tetap tersedia setelah data mentah 7 hari dihapus. Hasil dibatasi 5.000 baris dan memberi `truncated=true` bila batas itu tercapai.
-- Counter agregat diperbarui dalam transaksi sesi/event/alert: sesi, pengguna unik per stasiun per hari, sesi gagal, alert dibuat, alert selesai, dan rerata detik dari alert dibuat sampai diklaim. Hari statistik mengikuti UTC; rerata response dihitung berdasarkan waktu klaim.
-- `GET /audit-logs` hanya untuk Super Admin, halaman default 25/maksimal 100, dengan filter opsional station, action, from, dan to. Response hanya metadata audit; details bebas tidak dikirim. Aksi yang dicatat: `AUTH_LOGIN`, `AUTH_LOGIN_FAILED` (tanpa username/sandi/IP), `AUTH_LOGOUT`, `AUTH_PASSWORD_CHANGED`, `STATION_CREATED/UPDATED`, `STAFF_CREATED/UPDATED/PASSWORD_RESET`, `ALERT_CREATED/ACKNOWLEDGED/RESOLVED`, `ALERT_ACCESS_DENIED`, dan `RETENTION_RUN`.
+- Counter agregat diperbarui dalam transaksi sesi/event/alert: sesi, pengguna unik per stasiun per hari, sesi gagal, alert dibuat, alert selesai, dan rerata detik dari alert dibuat sampai diklaim. Hari statistik mengikuti WIB (UTC+7, mulai pukul 00.00 WIB); rerata response dihitung berdasarkan waktu klaim.
+- `GET /audit-logs` hanya untuk Super Admin, halaman default 25/maksimal 100, dengan filter opsional station, action, from, dan to (tanggal `YYYY-MM-DD` menurut WIB, inklusif). Response hanya metadata audit; details bebas tidak dikirim. Aksi yang dicatat: `AUTH_LOGIN`, `AUTH_LOGIN_FAILED` (tanpa username/sandi/IP), `AUTH_LOGOUT`, `AUTH_PASSWORD_CHANGED`, `STATION_CREATED/UPDATED`, `STAFF_CREATED/UPDATED/PASSWORD_RESET`, `ALERT_CREATED/ACKNOWLEDGED/RESOLVED`, `ALERT_ACCESS_DENIED`, dan `RETENTION_RUN`.
 - Worker retensi berjalan otomatis sekali sehari sebagai service `retention` di Docker Compose (`RETENTION_INTERVAL_SECONDS`, default 86400), dengan advisory lock anti-jalan-ganda dan audit `RETENTION_RUN`. Manual: `npm run retention`; cek tanpa menghapus: `npm run retention:dry-run`.
 
 ## 7. SSE

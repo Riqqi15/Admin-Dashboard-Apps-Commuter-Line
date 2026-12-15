@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { adminFixture } from '../helpers/admin-api';
 import { alertFixture } from '../helpers/camera-api';
 import { expectError } from '../helpers/expect-error';
+import { wibDay } from '../../src/shared/domain/time';
 
 let f: Awaited<ReturnType<typeof adminFixture>>;
 beforeAll(async () => { f = await adminFixture(); });
@@ -80,8 +81,8 @@ describe('List filters and pagination not covered elsewhere', () => {
     await alertFixture(f);
     const result = await request(f.app).get('/api/v1/analytics/usage?stationId=' + f.stationA.id).set('Cookie', admin.cookie);
     expect(result.status).toBe(200);
-    const today = new Date().toISOString().slice(0, 10);
-    const sixDaysAgo = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+    const today = wibDay(new Date()).toISOString().slice(0, 10);
+    const sixDaysAgo = new Date(wibDay(new Date()).getTime() - 6 * 86400000).toISOString().slice(0, 10);
     expect(result.body.data.to).toBe(today);
     expect(result.body.data.from).toBe(sixDaysAgo);
     expect(result.body.data.items.length).toBeGreaterThanOrEqual(1);

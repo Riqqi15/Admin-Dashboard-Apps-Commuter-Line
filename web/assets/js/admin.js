@@ -19,7 +19,7 @@ const errorLabels = {
   422: 'Status alert sudah berubah. Periksa status terbarunya.',
   429: 'Terlalu banyak permintaan. Coba lagi nanti.',
 };
-const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
 const dateOnly = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' });
 const stations = new Map();
 const dialog = byId('alert-detail');
@@ -98,7 +98,7 @@ function alertRow(alert) {
   button.textContent = failureLabels[alert.failureType] ?? alert.failureType;
   const station = stationName(alert.stationId);
   const time = dateTime.format(new Date(alert.createdAt));
-  button.setAttribute('aria-label', `${button.textContent} · ${station} · ${time} UTC`);
+  button.setAttribute('aria-label', `${button.textContent} · ${station} · ${time} WIB`);
   button.addEventListener('click', () => openAlert(alert.id));
   const chip = document.createElement('span');
   chip.className = 'commuter-chip';
@@ -296,7 +296,7 @@ async function loadSummary() {
     const data = await request('/dashboard/summary?' + params);
     if (current !== summaryRequest) return;
     const name = stationId ? stationName(stationId) : 'Semua stasiun';
-    byId('summary-scope').textContent = `${name} · ${dateOnly.format(new Date(data.date))} (UTC)`;
+    byId('summary-scope').textContent = `${name} · ${dateOnly.format(new Date(data.date))} (WIB)`;
     byId('summary-sessions').textContent = data.totals.sessionCount;
     byId('summary-active').textContent = data.totals.activeSessions;
     byId('summary-alerts').textContent = data.totals.openAlerts;
@@ -404,7 +404,7 @@ function renderDetail(alert, elapsedMs = 0) {
   const { user: contact, userVisibleForMs, ...state } = alert;
   activeAlert = state;
   const failure = failureLabels[alert.failureType] ?? alert.failureType;
-  byId('alert-detail-context').textContent = `${failure} · ${stationName(alert.stationId)} · ${dateTime.format(new Date(alert.createdAt))} UTC`;
+  byId('alert-detail-context').textContent = `${failure} · ${stationName(alert.stationId)} · ${dateTime.format(new Date(alert.createdAt))} WIB`;
   setChip(byId('alert-detail-status'), alert.status);
   clearAlertContact();
   const remaining = userVisibleForMs - elapsedMs;

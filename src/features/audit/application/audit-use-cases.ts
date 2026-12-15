@@ -5,10 +5,10 @@ type AuditQuery = { page: number; pageSize: number; stationId?: string | undefin
 
 export function auditUseCases(reader: AuditReader) {
   return {
-    // `to` is inclusive in the API, so the exclusive upper bound is the following midnight (UTC).
+    // `to` is inclusive in the API, so the exclusive upper bound is the following midnight (WIB).
     async list(query: AuditQuery) {
-      const from = query.from ? new Date(`${query.from}T00:00:00.000Z`) : undefined;
-      const toExclusive = query.to ? new Date(new Date(`${query.to}T00:00:00.000Z`).getTime() + DAY_MS) : undefined;
+      const from = query.from ? new Date(`${query.from}T00:00:00.000+07:00`) : undefined;
+      const toExclusive = query.to ? new Date(new Date(`${query.to}T00:00:00.000+07:00`).getTime() + DAY_MS) : undefined;
       const { items, total } = await reader.list({ stationId: query.stationId, action: query.action, from, toExclusive }, query);
       return { items, total, page: query.page, pageSize: query.pageSize };
     },

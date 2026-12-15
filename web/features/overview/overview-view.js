@@ -26,7 +26,7 @@ async function openAlerts(names) {
     return row(names.get(alert.stationId) ?? '–', failures[alert.failureType] ?? alert.failureType, chip, formatDateTime(alert.createdAt));
   });
   return {
-    nodes: total ? [table(['Stasiun', 'Kendala', 'Status', 'Waktu (UTC)'], rows, 'Alert belum selesai')] : [],
+    nodes: total ? [table(['Stasiun', 'Kendala', 'Status', 'Waktu (WIB)'], rows, 'Alert belum selesai')] : [],
     message: total ? `Menampilkan ${items.length} dari ${total} alert belum selesai.` : 'Semua alert sudah selesai ditangani.',
   };
 }

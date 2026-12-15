@@ -1,9 +1,10 @@
-const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
-const shortDay = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
+const shortDay = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }); // API dates are calendar dates already.
 
 export const formatDateTime = value => (value ? dateTime.format(new Date(value)) : 'Belum pernah');
 export const formatDay = value => shortDay.format(new Date(value));
-export const isoDay = date => date.toISOString().slice(0, 10);
+// Calendar date in WIB (UTC+7), the day the server counts statistics by.
+export const isoDay = date => new Date(date.getTime() + 7 * 3600000).toISOString().slice(0, 10);
 
 const messages = {
   VALIDATION_ERROR: 'Periksa kembali isian. Pastikan format dan panjangnya sesuai.',

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { DAY_MS } from '../../../shared/domain/time';
+import { DAY_MS, wibDayStart } from '../../../shared/domain/time';
 import { advisoryXactLock, lockCameraSessionForUpdate, lockStationShared } from '../../../shared/infrastructure/locks';
 import type { Tx } from '../../../shared/infrastructure/prisma-unit-of-work';
 import type { IngestRepository } from '../application/ports';
@@ -26,8 +26,9 @@ export const prismaIngestRepository = (db: Tx): IngestRepository => ({
   createSession: input => db.cameraSession.create({ data: input }),
 
   async hadSessionOnDay(stationId, trackedUserId, excludeSessionId, day) {
+    const start = wibDayStart(day);
     const row = await db.cameraSession.findFirst({
-      where: { id: { not: excludeSessionId }, stationId, trackedUserId, startedAt: { gte: day, lt: new Date(day.getTime() + DAY_MS) } },
+      where: { id: { not: excludeSessionId }, stationId, trackedUserId, startedAt: { gte: start, lt: new Date(start.getTime() + DAY_MS) } },
       select: { id: true },
     });
     return row !== null;

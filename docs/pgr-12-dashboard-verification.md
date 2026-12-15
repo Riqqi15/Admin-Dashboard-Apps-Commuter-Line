@@ -34,4 +34,4 @@ npm run simulate -- two-failures-then-recovered --station <uuid-manggarai>
 | Tiga kegagalan analisis berturut-turut di Tanah Abang | Satu alert `NEW` muncul setelah kegagalan ketiga. Petugas Tanah Abang dapat mengambilnya dan menyelesaikannya dengan catatan. Detail, status pada daftar, dan jumlah alert belum selesai ikut berubah. |
 | Dua kegagalan analisis lalu pulih di Manggarai | Simulator mencatat sesi, dengan hasil `alert=none`. Tidak ada alert baru dari sesi tersebut. |
 
-Gunakan ID alert dari keluaran simulator untuk mencocokkan baris yang diuji. Pada Super Admin, filter log berdasarkan stasiun, jenis aksi **Alert diselesaikan**, dan tanggal UTC. Pastikan penyelesaian yang baru dilakukan muncul. Verifikasi REST API secara terpisah memakai `npm run postman:camera` sesuai [panduan Postman](../postman/README.md).
+Gunakan ID alert dari keluaran simulator untuk mencocokkan baris yang diuji. Pada Super Admin, filter log berdasarkan stasiun, jenis aksi **Alert diselesaikan**, dan tanggal WIB. Pastikan penyelesaian yang baru dilakukan muncul. Verifikasi REST API secara terpisah memakai `npm run postman:camera` sesuai [panduan Postman](../postman/README.md).

@@ -6,7 +6,7 @@ import { AppError, invalidSession, notFound } from '../../../shared/domain/error
 import type { AuthContext } from '../../../shared/domain/roles';
 import { accountCanSignIn, sessionLive } from '../../../shared/domain/session';
 import { stationScope } from '../../../shared/domain/station-scope';
-import { utcDay } from '../../../shared/domain/time';
+import { wibDay } from '../../../shared/domain/time';
 import { CrossStationDenied, piiVisibleUntil, publicAlert, type AlertStatus } from '../domain/alert';
 import { assertAlertTransition } from '../domain/alert-state';
 import type { ActorRepository, AlertNotifier, AlertRepository } from './ports';
@@ -83,7 +83,7 @@ export function alertUseCases(uow: UnitOfWork<AlertRepositories>, cipher: PiiCip
         if (alert.status !== 'NEW') throw new AppError(409, 'ALERT_ALREADY_ACKNOWLEDGED', 'Alert has already been claimed');
         const result = await repositories.alerts.acknowledge(id, actor.userId, new Date());
         await repositories.audit.record({ actorId: actor.userId, action: 'ALERT_ACKNOWLEDGED', entityType: 'alert', entityId: id, stationId: alert.stationId });
-        const day = utcDay(result.acknowledgedAt!);
+        const day = wibDay(result.acknowledgedAt!);
         await repositories.usage.setAverageResponseSeconds(alert.stationId, day, await repositories.alerts.averageResponseSeconds(alert.stationId, day));
         return result;
       }));

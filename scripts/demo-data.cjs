@@ -41,7 +41,9 @@ const random = () => {
 };
 const int = (min, max) => min + Math.floor(random() * (max - min + 1));
 const pick = list => list[int(0, list.length - 1)];
-const dayStart = date => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+// Statistics days follow WIB (UTC+7), as on the server.
+const WIB = 7 * 60 * MINUTE;
+const dayStart = date => new Date(Math.floor((date.getTime() + WIB) / DAY) * DAY);
 
 async function fill(db, env, now) {
   const seeded = await seedDemo(db, env);
@@ -98,11 +100,12 @@ async function fill(db, env, now) {
   };
 
   for (let age = HISTORY_DAYS - 1; age >= 0; age--) {
-    const start = new Date(today.getTime() - age * DAY);
+    const calendarDay = new Date(today.getTime() - age * DAY);
+    const start = new Date(calendarDay.getTime() - WIB);
     // Today only up to the current time.
     const span = age === 0 ? Math.max(now.getTime() - start.getTime() - MINUTE, MINUTE) : DAY - 60 * MINUTE;
     for (const site of sites) {
-      const weekend = [0, 6].includes(start.getUTCDay());
+      const weekend = [0, 6].includes(calendarDay.getUTCDay());
       const count = Math.max(1, Math.round(site.volume * (weekend ? 0.6 : 1)) + int(-2, 2));
       for (let index = 0; index < count; index++) {
         const startedAt = new Date(start.getTime() + Math.floor(random() * span));

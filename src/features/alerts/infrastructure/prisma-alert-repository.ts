@@ -1,6 +1,6 @@
 import { lockAlertForUpdate, lockStationShared, lockUser } from '../../../shared/infrastructure/locks';
 import type { Tx } from '../../../shared/infrastructure/prisma-unit-of-work';
-import { DAY_MS } from '../../../shared/domain/time';
+import { DAY_MS, wibDayStart } from '../../../shared/domain/time';
 import type { ActorRepository, AlertRepository } from '../application/ports';
 
 const publicSelect = {
@@ -29,10 +29,11 @@ export const prismaAlertRepository = (db: Tx): AlertRepository => ({
   resolve: (id, notes, at) => db.alert.update({ where: { id }, data: { status: 'RESOLVED', resolvedAt: at, resolutionNote: notes }, select: publicSelect }),
 
   async averageResponseSeconds(stationId, day) {
+    const start = wibDayStart(day);
     const [aggregate] = await db.$queryRaw<Array<{ averageResponseSeconds: number | null }>>`
       SELECT ROUND(AVG(EXTRACT(EPOCH FROM (acknowledged_at - created_at))))::int AS "averageResponseSeconds"
       FROM alerts WHERE station_id = ${stationId}::uuid
-        AND acknowledged_at >= ${day} AND acknowledged_at < ${new Date(day.getTime() + DAY_MS)}
+        AND acknowledged_at >= ${start} AND acknowledged_at < ${new Date(start.getTime() + DAY_MS)}
     `;
     return aggregate?.averageResponseSeconds ?? null;
   },

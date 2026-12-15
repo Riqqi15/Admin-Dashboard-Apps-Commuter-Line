@@ -24,7 +24,7 @@ export async function mountInstallations(host) {
       item.revokedAt ? '—' : button('Cabut', () => revoke(item)),
     ));
     return {
-      nodes: [table(['ID perangkat', 'Terdaftar (UTC)', 'Jumlah sesi', 'Status', 'Aksi'], rows, 'Tabel instalasi mobile')],
+      nodes: [table(['ID perangkat', 'Terdaftar (WIB)', 'Jumlah sesi', 'Status', 'Aksi'], rows, 'Tabel instalasi mobile')],
       message: items.length ? `${items.length} instalasi` : 'Belum ada perangkat mobile yang terdaftar.',
     };
   });

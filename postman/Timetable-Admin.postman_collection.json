@@ -1276,7 +1276,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const end = new Date();",
-                  "const pad = d => d.toISOString().slice(0, 10);",
+                  "const pad = d => new Date(d.getTime() + 7 * 3600000).toISOString().slice(0, 10);",
                   "pm.environment.set(\"to\", pad(end));",
                   "pm.environment.set(\"from\", pad(new Date(end.getTime() - 6 * 86400000)));"
                 ]

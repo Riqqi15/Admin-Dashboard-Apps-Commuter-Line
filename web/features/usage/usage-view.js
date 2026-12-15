@@ -57,7 +57,7 @@ export async function mountUsage(host, user) {
     const totals = days.reduce((sum, day) => sum + day.sessions, 0);
     const rows = [...days].reverse().map(day => row(formatDay(day.date), day.sessions, day.failed, day.alerts));
     return {
-      nodes: [usageLegend(), usageChart(days), table(['Tanggal (UTC)', 'Sesi', 'Sesi gagal', 'Alert'], rows, 'Tabel pemakaian harian')],
+      nodes: [usageLegend(), usageChart(days), table(['Tanggal (WIB)', 'Sesi', 'Sesi gagal', 'Alert'], rows, 'Tabel pemakaian harian')],
       message: totals ? `${totals} sesi dalam ${days.length} hari terakhir` : 'Belum ada sesi pada rentang ini. Pilih rentang lain.',
     };
   });

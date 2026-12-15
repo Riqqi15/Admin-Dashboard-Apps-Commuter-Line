@@ -1,7 +1,7 @@
 import { AppError } from '../../../shared/domain/errors';
 import type { AuthContext } from '../../../shared/domain/roles';
 import { stationScope } from '../../../shared/domain/station-scope';
-import { DAY_MS, utcDay } from '../../../shared/domain/time';
+import { DAY_MS, wibDay } from '../../../shared/domain/time';
 import { usageRange, MAX_USAGE_DAYS } from '../domain/date-range';
 import type { AnalyticsReader, DailyStatRow } from './analytics-reader';
 
@@ -20,7 +20,7 @@ export function analyticsUseCases(reader: AnalyticsReader) {
     async summary(auth: AuthContext, requestedStationId?: string) {
       const stationId = stationScope(auth, requestedStationId);
       const today = new Date();
-      const statDate = utcDay(today);
+      const statDate = wibDay(today);
       const [rows, activeSessions, openAlerts] = await Promise.all([
         reader.statsForDay(statDate, stationId), reader.countActiveSessions(today, stationId), reader.countOpenAlerts(today, stationId),
       ]);

@@ -100,7 +100,7 @@
           </header>
           <div class="table-scroll" role="region" aria-label="Tabel alert" tabindex="0">
             <table class="alert-table" aria-labelledby="alerts-title">
-              <thead><tr><th scope="col">Stasiun</th><th scope="col">Kendala</th><th scope="col">Status</th><th scope="col">Waktu (UTC)</th></tr></thead>
+              <thead><tr><th scope="col">Stasiun</th><th scope="col">Kendala</th><th scope="col">Status</th><th scope="col">Waktu (WIB)</th></tr></thead>
               <tbody id="alert-rows"></tbody>
             </table>
           </div>
@@ -117,14 +117,14 @@
             <form class="data-filters" id="audit-filters">
               <div><label for="audit-station">Stasiun log</label><select class="commuter-input" id="audit-station" name="stationId"><option value="">Semua stasiun</option></select></div>
               <div><label for="audit-action">Jenis aksi</label><select class="commuter-input" id="audit-action" name="action"><option value="">Semua aksi</option></select></div>
-              <div><label for="audit-from">Dari tanggal (UTC)</label><input class="commuter-input" id="audit-from" type="date" name="from"></div>
-              <div><label for="audit-to">Sampai tanggal (UTC)</label><input class="commuter-input" id="audit-to" type="date" name="to"></div>
+              <div><label for="audit-from">Dari tanggal (WIB)</label><input class="commuter-input" id="audit-from" type="date" name="from"></div>
+              <div><label for="audit-to">Sampai tanggal (WIB)</label><input class="commuter-input" id="audit-to" type="date" name="to"></div>
               <button class="secondary-button" type="submit">Terapkan filter log</button>
             </form>
           </header>
           <div class="table-scroll" role="region" aria-label="Tabel log aktivitas" tabindex="0">
             <table class="alert-table" aria-labelledby="audit-title">
-              <thead><tr><th scope="col">Aksi</th><th scope="col">Stasiun</th><th scope="col">Waktu (UTC)</th></tr></thead>
+              <thead><tr><th scope="col">Aksi</th><th scope="col">Stasiun</th><th scope="col">Waktu (WIB)</th></tr></thead>
               <tbody id="audit-rows"></tbody>
             </table>
           </div>

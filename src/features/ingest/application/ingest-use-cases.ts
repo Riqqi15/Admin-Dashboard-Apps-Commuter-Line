@@ -4,7 +4,7 @@ import type { IdGenerator } from '../../../shared/application/id-generator';
 import type { PiiCipher } from '../../../shared/application/pii-cipher';
 import type { UnitOfWork } from '../../../shared/application/unit-of-work';
 import { AppError, notFound } from '../../../shared/domain/errors';
-import { DAY_MS, utcDay } from '../../../shared/domain/time';
+import { DAY_MS, wibDay } from '../../../shared/domain/time';
 import { failureState } from '../../alerts/domain/alert-state';
 import type { AlertEvent } from '../../alerts/domain/alert-event';
 import type { AlertNotifier } from '../../alerts/application/ports';
@@ -54,7 +54,7 @@ export function ingestUseCases(uow: UnitOfWork<IngestRepositories>, cipher: PiiC
         };
         const user = prior ? await ingest.updateTrackedUser(userId, snapshot) : await ingest.createTrackedUser(userId, input.externalUserId, snapshot);
         const session = await ingest.createSession({ externalSessionId: input.externalSessionId, payloadFingerprint, trackedUserId: user.id, stationId: station.id, source: principal.source, installationId: principal.source === 'MOBILE' ? principal.installationId : null, startedAt: input.startedAt, expiresAt });
-        const sawUserToday = await ingest.hadSessionOnDay(station.id, user.id, session.id, utcDay(input.startedAt));
+        const sawUserToday = await ingest.hadSessionOnDay(station.id, user.id, session.id, wibDay(input.startedAt));
         await usage.increment(station.id, input.startedAt, { sessionCount: 1, uniqueUserCount: sawUserToday ? 0 : 1 });
         return { created: true, data: publicSession(session) };
       });

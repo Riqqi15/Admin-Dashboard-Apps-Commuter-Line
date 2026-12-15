@@ -66,7 +66,7 @@ export async function mountStaff(host) {
       el('div', { className: 'row-actions' }, button('Ubah', () => edit(account)), button('Reset sandi', () => reset(account))),
     ));
     return {
-      nodes: [table(['Nama pengguna', 'Stasiun', 'Status', 'Masuk terakhir (UTC)', 'Aksi'], rows, 'Tabel petugas')],
+      nodes: [table(['Nama pengguna', 'Stasiun', 'Status', 'Masuk terakhir (WIB)', 'Aksi'], rows, 'Tabel petugas')],
       message: accounts.length ? `${accounts.length} petugas` : 'Belum ada petugas. Tambahkan petugas pertama.',
     };
   });

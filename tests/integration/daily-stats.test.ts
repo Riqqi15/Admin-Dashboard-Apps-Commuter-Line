@@ -3,18 +3,14 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { adminFixture } from '../helpers/admin-api';
 import { alertFixture, ingestEvent, ingestSession, sessionPayload } from '../helpers/camera-api';
+import { wibDay } from '../../src/shared/domain/time';
 
 let f: Awaited<ReturnType<typeof adminFixture>>;
 beforeAll(async () => { f = await adminFixture(); });
 afterAll(async () => { if (f) await f.cleanup(); });
 
-function todayUTC() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
-
 async function statForStation(stationId: string) {
-  return f.db.dailyUsageStat.findUnique({ where: { stationId_statDate: { stationId, statDate: todayUTC() } } });
+  return f.db.dailyUsageStat.findUnique({ where: { stationId_statDate: { stationId, statDate: wibDay(new Date()) } } });
 }
 
 describe('Daily usage statistics', () => {

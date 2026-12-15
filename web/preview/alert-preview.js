@@ -98,7 +98,7 @@ for (const row of alertRows) {
   button.type = 'button';
   button.className = 'alert-detail-link';
   button.textContent = issue.textContent;
-  const summary = `${issue.textContent} · ${station.textContent} · ${time.textContent} UTC`;
+  const summary = `${issue.textContent} · ${station.textContent} · ${time.textContent} WIB`;
   button.setAttribute('aria-label', summary);
   button.addEventListener('click', () => {
     if (!canRead(row)) return;
