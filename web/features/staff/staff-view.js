@@ -1,5 +1,5 @@
 import { api, fetchAll } from '../../shared/api.js';
-import { button, el, field, input, openDialog, panel, row, select, table } from '../../shared/dom.js';
+import { button, el, field, input, openDialog, panel, row, searchBox, select, table } from '../../shared/dom.js';
 import { formatDateTime } from '../../shared/format.js';
 
 const password = () => input({ type: 'password', required: true, minLength: 12, maxLength: 128, autocomplete: 'new-password' });
@@ -54,7 +54,9 @@ export async function mountStaff(host) {
     });
   }
 
-  load = panel(host, 'Petugas', [button('Tambah petugas', create)], async () => {
+  const search = searchBox('Cari nama pengguna atau stasiun');
+  search.node.addEventListener('input', () => search.filter(host));
+  load = panel(host, 'Petugas', [search.node, button('Tambah petugas', create)], async () => {
     const [accounts, list] = await Promise.all([fetchAll('/staff'), fetchAll('/stations')]);
     stations = list;
     const names = new Map(stations.map(item => [item.id, item.name]));
@@ -65,8 +67,10 @@ export async function mountStaff(host) {
       formatDateTime(account.lastLoginAt),
       el('div', { className: 'row-actions' }, button('Ubah', () => edit(account)), button('Reset sandi', () => reset(account))),
     ));
+    const grid = table(['Nama pengguna', 'Stasiun', 'Status', 'Masuk terakhir (WIB)', 'Aksi'], rows, 'Tabel petugas');
+    search.filter(grid);
     return {
-      nodes: [table(['Nama pengguna', 'Stasiun', 'Status', 'Masuk terakhir (WIB)', 'Aksi'], rows, 'Tabel petugas')],
+      nodes: [grid],
       message: accounts.length ? `${accounts.length} petugas` : 'Belum ada petugas. Tambahkan petugas pertama.',
     };
   });

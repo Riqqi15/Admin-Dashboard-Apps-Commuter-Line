@@ -10,8 +10,11 @@
 .panel-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: end;
   gap: var(--size-3);
 }
+
+.panel-controls input[type="search"] { width: 18rem; max-width: 100%; }
 
 .panel-controls label span,
 .alert-detail label span {

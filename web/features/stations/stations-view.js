@@ -1,5 +1,5 @@
 import { api, fetchAll } from '../../shared/api.js';
-import { button, field, input, openDialog, panel, row, select, table } from '../../shared/dom.js';
+import { button, field, input, openDialog, panel, row, searchBox, select, table } from '../../shared/dom.js';
 
 const statusOptions = [['true', 'Aktif'], ['false', 'Nonaktif']];
 
@@ -36,11 +36,15 @@ export async function mountStations(host) {
     });
   }
 
-  load = panel(host, 'Stasiun', [button('Tambah stasiun', create)], async () => {
+  const search = searchBox('Cari kode atau nama stasiun');
+  search.node.addEventListener('input', () => search.filter(host));
+  load = panel(host, 'Stasiun', [search.node, button('Tambah stasiun', create)], async () => {
     const stations = await fetchAll('/stations');
     const rows = stations.map(item => row(item.name, item.code, item.isActive ? 'Aktif' : 'Nonaktif', button('Ubah', () => edit(item))));
+    const grid = table(['Nama', 'Kode', 'Status', 'Aksi'], rows, 'Tabel stasiun');
+    search.filter(grid);
     return {
-      nodes: [table(['Nama', 'Kode', 'Status', 'Aksi'], rows, 'Tabel stasiun')],
+      nodes: [grid],
       message: stations.length ? `${stations.length} stasiun` : 'Belum ada stasiun. Tambahkan stasiun pertama.',
     };
   });

@@ -39,6 +39,20 @@ export function input(props) {
   return el('input', { className: 'commuter-input', ...props });
 }
 
+// Hides table rows whose text (the last, actions column excluded) lacks the query.
+// The pages using it load every row, so the search needs no request.
+export function searchBox(label) {
+  const node = input({ type: 'search', placeholder: label });
+  node.setAttribute('aria-label', label);
+  const filter = root => {
+    const query = node.value.trim().toLowerCase();
+    for (const tr of root.querySelectorAll('tbody tr')) {
+      tr.hidden = ![...tr.cells].slice(0, -1).some(cell => cell.textContent.toLowerCase().includes(query));
+    }
+  };
+  return { node, filter };
+}
+
 export function select(options, value = '') {
   const node = el('select', { className: 'commuter-input' },
     ...options.map(([optionValue, text]) => el('option', { value: optionValue, textContent: text })));

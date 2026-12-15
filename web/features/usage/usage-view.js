@@ -1,6 +1,7 @@
 import { fetchAll } from '../../shared/api.js';
-import { el, field, panel, row, select, table } from '../../shared/dom.js';
-import { formatDay } from '../../shared/format.js';
+import { downloadCsv } from '../../shared/csv.js';
+import { button, el, field, panel, row, select, table } from '../../shared/dom.js';
+import { formatDay, isoDay } from '../../shared/format.js';
 import { dailyUsage } from './usage-data.js';
 
 const series = [['sessions', 'Sesi'], ['failed', 'Sesi gagal'], ['alerts', 'Alert']];
@@ -52,8 +53,14 @@ export async function mountUsage(host, user) {
     station = select([['', 'Semua stasiun'], ...stations.map(item => [item.id, item.name])]);
     controls.push(field('Stasiun', station));
   }
+  let shown = [];
+  controls.push(button('Unduh CSV', () => downloadCsv(`pemakaian-${isoDay(new Date())}.csv`, [
+    ['Tanggal (WIB)', 'Stasiun', 'Sesi', 'Sesi gagal', 'Alert'],
+    ...shown.map(day => [day.date, station ? station.selectedOptions[0].text : 'Stasiun akun', day.sessions, day.failed, day.alerts]),
+  ])));
   const load = panel(host, 'Pemakaian harian', controls, async () => {
     const days = await dailyUsage(Number(range.value), station?.value);
+    shown = days;
     const totals = days.reduce((sum, day) => sum + day.sessions, 0);
     const rows = [...days].reverse().map(day => row(formatDay(day.date), day.sessions, day.failed, day.alerts));
     return {

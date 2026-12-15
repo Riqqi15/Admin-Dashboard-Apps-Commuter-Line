@@ -1,3 +1,7 @@
+import { fetchAll } from '../../shared/api.js';
+import { downloadCsv } from '../../shared/csv.js';
+import { isoDay } from '../../shared/format.js';
+
 const byId = id => document.getElementById(id);
 const csrfKey = 'commuter-admin-csrf';
 const statusLabels = { NEW: 'Baru', ACKNOWLEDGED: 'Ditangani', RESOLVED: 'Selesai' };
@@ -550,6 +554,23 @@ byId('audit-filters').addEventListener('submit', event => {
   event.preventDefault();
   auditFilters = Object.fromEntries(new FormData(event.currentTarget));
   void audit.load(1);
+});
+// Exports every page that matches the applied filters, not only the page on screen.
+byId('audit-export').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const filters = query(auditFilters);
+    const entries = await fetchAll('/audit-logs' + (filters ? '?' + filters : ''));
+    downloadCsv(`log-aktivitas-${isoDay(new Date())}.csv`, [
+      ['Waktu (WIB)', 'Aksi', 'Stasiun', 'Jenis entitas', 'ID entitas'],
+      ...entries.map(entry => [dateTime.format(new Date(entry.createdAt)), auditLabels[entry.action] ?? entry.action, stationName(entry.stationId), entry.entityType, entry.entityId]),
+    ]);
+  } catch (error) {
+    byId('audit-result').textContent = errorMessage(error);
+  } finally {
+    button.disabled = false;
+  }
 });
 byId('alert-claim').addEventListener('click', () => void changeAlert('acknowledge', {}));
 byId('alert-notes').addEventListener('input', event => event.target.setCustomValidity(''));

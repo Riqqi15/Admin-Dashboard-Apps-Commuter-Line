@@ -30,7 +30,7 @@ export async function fetchAll(path) {
   let page = 1;
   let data;
   do {
-    data = await api(`${path}?page=${page}&pageSize=100`);
+    data = await api(`${path}${path.includes('?') ? '&' : '?'}page=${page}&pageSize=100`);
     items.push(...data.items);
   } while (page++ * data.pageSize < data.total);
   return items;
