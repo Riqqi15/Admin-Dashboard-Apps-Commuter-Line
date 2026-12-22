@@ -15,32 +15,96 @@
   </head>
   <body>
     <main class="login-page" id="auth-view">
-      <section class="commuter-card login-card">
-        <div class="login-content">
-          <p class="brand">Commuter <span>Admin</span></p>
+      <section class="login-brand-panel" aria-hidden="true">
+        <div class="login-brand-top">
+          <div class="login-brand-mark">
+            <svg class="login-brand-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="14" rx="3"></rect>
+              <path d="M4 11h16M8 21l2-4M16 21l-2-4M9 14h.01M15 14h.01"></path>
+            </svg>
+            <p class="brand login-brand-name">Commuter <span>Admin</span></p>
+          </div>
+          <h2 class="login-hero-title">Pusat Pantau Camera Assist</h2>
+          <p class="login-hero-copy">Pantau sesi pendampingan kamera dan tangani alert kendala per stasiun Commuter Line secara terkoordinasi.</p>
+        </div>
+
+        <svg class="login-rail-map" viewBox="0 0 420 200" fill="none" role="presentation">
+          <path d="M24 148 H128 L178 98 H292 L340 52 H396" stroke="#7e4cdd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M24 72 H112 L178 98 L244 152 H396" stroke="#5a97eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.72"></path>
+          <path d="M178 98 V34" stroke="#c84dae" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.72"></path>
+
+          <circle cx="178" cy="34" r="5" fill="#141322" stroke="#c84dae" stroke-width="2.5"></circle>
+          <circle cx="112" cy="72" r="5" fill="#141322" stroke="#5a97eb" stroke-width="2.5"></circle>
+          <circle cx="178" cy="98" r="7.5" fill="#7e4cdd" stroke="#f4f4fa" stroke-width="2.5"></circle>
+          <circle cx="292" cy="98" r="5" fill="#141322" stroke="#7e4cdd" stroke-width="2.5"></circle>
+          <circle cx="340" cy="52" r="5" fill="#141322" stroke="#7e4cdd" stroke-width="2.5"></circle>
+          <circle cx="244" cy="152" r="5" fill="#141322" stroke="#5a97eb" stroke-width="2.5"></circle>
+          <circle cx="128" cy="148" r="5" fill="#141322" stroke="#7e4cdd" stroke-width="2.5"></circle>
+
+          <text x="190" y="38" fill="#c7c6da" font-size="11" font-family="system-ui, sans-serif" font-weight="600">JAKK</text>
+          <text x="74" y="62" fill="#c7c6da" font-size="11" font-family="system-ui, sans-serif" font-weight="600">THB</text>
+          <text x="188" y="86" fill="#ffffff" font-size="12" font-family="system-ui, sans-serif" font-weight="700">MRI · Manggarai</text>
+          <text x="348" y="42" fill="#c7c6da" font-size="11" font-family="system-ui, sans-serif" font-weight="600">BKS</text>
+          <text x="252" y="172" fill="#c7c6da" font-size="11" font-family="system-ui, sans-serif" font-weight="600">BOO</text>
+        </svg>
+
+        <dl class="login-facts">
+          <div>
+            <dt>Akses berbasis stasiun</dt>
+            <dd>Petugas hanya melihat dan menangani alert pada stasiun penugasannya.</dd>
+          </div>
+          <div>
+            <dt>Pemantauan real-time</dt>
+            <dd>Pembaruan status alert langsung tanpa memuat ulang halaman.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="login-workspace">
+        <div class="login-shell">
+          <div class="login-mobile-brand">
+            <svg class="login-brand-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="14" rx="3"></rect>
+              <path d="M4 11h16M8 21l2-4M16 21l-2-4M9 14h.01M15 14h.01"></path>
+            </svg>
+            <p class="brand">Commuter <span>Admin</span></p>
+          </div>
           <h1 id="auth-title">Masuk ke dashboard</h1>
-          <p class="muted" id="auth-description">Pantau penggunaan Camera Assist dan alert stasiun.</p>
+          <p class="muted login-subtitle" id="auth-description">Pantau penggunaan Camera Assist dan alert stasiun.</p>
           <p class="preview-note" id="startup-help">Jika halaman ini dibuka dari file, jalankan server lalu <a href="http://127.0.0.1:3000/admin/">buka dashboard lokal</a>.</p>
-          <p class="feedback" role="status" id="auth-feedback"></p>
-          <form id="login-form" class="login-fields" method="post" hidden>
+          <div class="auth-feedback" role="status" id="auth-feedback"></div>
+          <form id="login-form" class="login-fields" method="post" hidden novalidate>
             <label for="username">Nama pengguna</label>
-            <input class="commuter-input" id="username" autocomplete="username" required maxlength="50">
+            <input class="commuter-input" id="username" autocomplete="username" placeholder="Masukkan nama pengguna" required maxlength="50">
             <label for="password">Kata sandi</label>
-            <input class="commuter-input" id="password" type="password" autocomplete="current-password" required maxlength="128">
+            <div class="password-field">
+              <input class="commuter-input" id="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required maxlength="128">
+              <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Tampilkan kata sandi" aria-pressed="false"></button>
+            </div>
             <button class="commuter-button login-action" type="submit">Masuk</button>
+            <p class="login-footnote">Gunakan akun petugas atau Super Admin yang sudah terdaftar.</p>
           </form>
           <form id="password-form" class="login-fields" method="post" hidden>
             <label for="current-password">Kata sandi saat ini</label>
-            <input class="commuter-input" id="current-password" type="password" autocomplete="current-password" required maxlength="128">
+            <div class="password-field">
+              <input class="commuter-input" id="current-password" type="password" autocomplete="current-password" required maxlength="128">
+              <button class="password-toggle" type="button" data-password-toggle="current-password" aria-label="Tampilkan kata sandi saat ini" aria-pressed="false"></button>
+            </div>
             <label for="new-password">Kata sandi baru</label>
-            <input class="commuter-input" id="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+            <div class="password-field">
+              <input class="commuter-input" id="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+              <button class="password-toggle" type="button" data-password-toggle="new-password" aria-label="Tampilkan kata sandi baru" aria-pressed="false"></button>
+            </div>
             <div id="new-password-rules"></div>
             <label for="confirm-new-password">Konfirmasi kata sandi baru</label>
-            <input class="commuter-input" id="confirm-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+            <div class="password-field">
+              <input class="commuter-input" id="confirm-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+              <button class="password-toggle" type="button" data-password-toggle="confirm-new-password" aria-label="Tampilkan konfirmasi kata sandi" aria-pressed="false"></button>
+            </div>
             <button class="commuter-button login-action" type="submit">Simpan kata sandi</button>
             <button class="secondary-button auth-logout" id="auth-logout" type="button">Keluar</button>
           </form>
-          <noscript><p>Aktifkan JavaScript untuk menggunakan dashboard.</p></noscript>
+          <noscript><p class="auth-feedback" data-tone="warning">Aktifkan JavaScript untuk menggunakan dashboard.</p></noscript>
         </div>
       </section>
     </main>
@@ -174,14 +238,23 @@
       <form id="self-password-form" class="login-fields">
         <p class="muted">Minimal 12 karakter, wajib huruf besar, huruf kecil, angka, dan simbol.</p>
         <label for="self-current-password">Kata sandi saat ini</label>
-        <input class="commuter-input" id="self-current-password" type="password" autocomplete="current-password" required maxlength="128">
+        <div class="password-field">
+          <input class="commuter-input" id="self-current-password" type="password" autocomplete="current-password" required maxlength="128">
+          <button class="password-toggle" type="button" data-password-toggle="self-current-password" aria-label="Tampilkan kata sandi saat ini" aria-pressed="false"></button>
+        </div>
         <label for="self-new-password">Kata sandi baru</label>
-        <input class="commuter-input" id="self-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        <div class="password-field">
+          <input class="commuter-input" id="self-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+          <button class="password-toggle" type="button" data-password-toggle="self-new-password" aria-label="Tampilkan kata sandi baru" aria-pressed="false"></button>
+        </div>
         <div id="self-password-rules"></div>
         <label for="self-confirm-password">Konfirmasi kata sandi baru</label>
-        <input class="commuter-input" id="self-confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        <div class="password-field">
+          <input class="commuter-input" id="self-confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+          <button class="password-toggle" type="button" data-password-toggle="self-confirm-password" aria-label="Tampilkan konfirmasi kata sandi" aria-pressed="false"></button>
+        </div>
         <button class="commuter-button" type="submit">Simpan kata sandi</button>
-        <p class="feedback" id="password-dialog-feedback" role="status"></p>
+        <div class="auth-feedback" id="password-dialog-feedback" role="status"></div>
       </form>
     </dialog>
   </body>
