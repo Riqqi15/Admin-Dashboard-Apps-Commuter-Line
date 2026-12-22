@@ -97,7 +97,7 @@ export function createApp(config: Env, logger: Logger = createLogger(config), ch
   app.use('/admin', helmet({
     strictTransportSecurity: config.NODE_ENV === 'production',
     contentSecurityPolicy: { useDefaults: false, directives: {
-      defaultSrc: ["'none'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], connectSrc: ["'self'"],
+      defaultSrc: ["'none'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], imgSrc: ["'self'"], connectSrc: ["'self'"],
       frameAncestors: ["'none'"], baseUri: ["'none'"], formAction: ["'none'"],
     } },
   }), express.static(resolve(__dirname, '../web'), { index: 'admin.html' }));

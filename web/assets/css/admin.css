@@ -64,160 +64,103 @@ button:disabled {
   content: '✓ ';
 }
 
-/* Split Transit Control login experience */
+/* Clean, grounded Commuter Access Admin login */
 .login-page {
   display: grid;
-  grid-template-columns: minmax(22rem, 45%) minmax(0, 1fr);
   min-height: 100dvh;
-  padding: 0;
-  place-items: stretch;
-  background: var(--commuter-surface);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  place-items: center;
+  background: #f4f5f9;
 }
 
-.login-brand-panel {
+.login-card-wrap {
+  width: min(100%, 26rem);
+  border: 1px solid #e1e4ee;
+  border-radius: 16px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.login-brand-bar {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 2rem;
-  padding: clamp(2rem, 4vw, 3.25rem);
-  background:
-    radial-gradient(circle at 22% 46%, rgb(126 76 221 / 28%), transparent 56%),
-    radial-gradient(circle at 82% 82%, rgb(90 151 235 / 16%), transparent 48%),
-    #141322;
-  color: #f4f4fa;
-  border-inline-end: 1px solid rgb(255 255 255 / 8%);
+  align-items: center;
+  justify-content: center;
+  padding: 1.75rem clamp(1.5rem, 4vw, 2rem) 1.35rem;
+  border-bottom: 1px solid #eef0f6;
+  background: #ffffff;
 }
 
-.login-brand-mark,
-.login-mobile-brand {
+.login-logo {
+  display: block;
+  width: auto;
+  height: 3.75rem;
+  max-width: 13rem;
+  object-fit: contain;
+}
+
+.login-admin-badge,
+.sidebar-admin-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
-}
-
-.login-brand-glyph {
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0.25rem;
-  border-radius: 8px;
-  background: rgb(126 76 221 / 24%);
-  color: #d6c5ff;
-  flex: none;
-}
-
-.login-brand-name {
-  color: #ffffff;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
-}
-
-.login-brand-name span {
-  color: #c3a6ff;
-}
-
-.login-hero-title {
-  margin-top: 2rem;
-  color: #ffffff;
-  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  padding: 0.25rem 0.625rem;
+  border: 1px solid #d9d2f7;
+  border-radius: 999px;
+  background: #f5f2ff;
+  color: #5232b8;
+  font-size: 0.75rem;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.login-hero-copy {
-  margin-top: 0.75rem;
-  max-width: 36ch;
-  color: #b8b7cc;
-  font-size: 0.9375rem;
-  line-height: 1.55;
+.login-card-body {
+  padding: 1.5rem clamp(1.5rem, 4vw, 2rem) 2rem;
 }
 
-.login-rail-map {
-  display: block;
-  width: 100%;
-  max-width: 26rem;
-  height: auto;
-  margin-block: 0.5rem;
-}
-
-.login-facts {
-  display: grid;
-  gap: 1rem;
+.login-card-body h1 {
   margin: 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid rgb(255 255 255 / 12%);
-}
-
-.login-facts dt {
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.login-facts dd {
-  margin: 0.2rem 0 0;
-  color: #a8a7be;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-.login-workspace {
-  display: grid;
-  place-items: center;
-  padding: clamp(1.5rem, 4vw, 3rem);
-  background: var(--commuter-surface);
-}
-
-.login-shell {
-  width: min(100%, 25.5rem);
-  animation: login-enter 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes login-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.login-mobile-brand {
-  display: none;
-  margin-bottom: 1.5rem;
-}
-
-.login-mobile-brand .login-brand-glyph {
-  background: var(--commuter-primary-soft);
-  color: var(--commuter-primary-dark);
-}
-
-.login-shell h1 {
-  font-size: clamp(1.625rem, 2.5vw, 2rem);
+  color: #162032;
+  font-size: 1.375rem;
   font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.18;
-  color: var(--commuter-text);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .login-subtitle {
-  margin-top: 0.5rem;
-  font-size: 0.9375rem;
+  margin-top: 0.375rem;
+  color: #5b6275;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--commuter-border);
+}
+
+.sidebar-logo {
+  display: block;
+  width: auto;
+  height: 2.25rem;
+  max-width: 8.5rem;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
 .login-fields {
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 
 .login-fields label {
-  margin: 1rem 0 0.375rem;
+  margin: 0.95rem 0 0.35rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--commuter-text);
+  color: #162032;
 }
 
 .login-fields label:first-of-type {
@@ -225,19 +168,21 @@ button:disabled {
 }
 
 .login-fields .commuter-input {
-  min-height: 46px;
-  border: 1px solid #cfd1df;
+  min-height: 44px;
+  border: 1px solid #cfd3e1;
+  border-radius: 10px;
   background: #ffffff;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  color: #162032;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
 }
 
 .login-fields .commuter-input:hover {
-  border-color: #9e9fb8;
+  border-color: #9ba1b8;
 }
 
 .login-fields .commuter-input:focus {
-  border-color: var(--commuter-primary-dark);
-  box-shadow: 0 0 0 3px rgb(126 76 221 / 16%);
+  border-color: #5b42e6;
+  box-shadow: 0 0 0 3px rgb(91 66 230 / 15%);
   outline: none;
 }
 
@@ -248,7 +193,7 @@ button:disabled {
 
 .login-fields .commuter-input[aria-invalid="true"]:focus {
   border-color: #b91c1c;
-  box-shadow: 0 0 0 3px rgb(220 38 38 / 16%);
+  box-shadow: 0 0 0 3px rgb(220 38 38 / 15%);
 }
 
 .password-field {
@@ -258,7 +203,7 @@ button:disabled {
 }
 
 .password-field .commuter-input {
-  padding-inline-end: 3rem;
+  padding-inline-end: 2.85rem;
 }
 
 .password-toggle {
@@ -267,54 +212,44 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.35rem;
+  height: 2.35rem;
   padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--commuter-muted);
+  color: #646b80;
   transition: background-color 140ms ease, color 140ms ease;
 }
 
 .password-toggle:hover {
-  background: var(--commuter-background);
-  color: var(--commuter-text);
+  background: #f1f3f9;
+  color: #162032;
 }
 
 .password-toggle svg {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .login-action {
-  min-height: 48px;
-  margin-top: 1.5rem;
+  min-height: 46px;
+  margin-top: 1.35rem;
+  border-radius: 10px;
+  background: #5b42e6;
   font-size: 0.9375rem;
-  box-shadow: 0 6px 18px rgb(110 66 222 / 22%);
-  transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+  transition: background-color 140ms ease;
 }
 
 .login-action:hover:enabled {
-  box-shadow: 0 8px 22px rgb(110 66 222 / 28%);
-}
-
-.login-action:active:enabled {
-  transform: translateY(1px);
-}
-
-.login-footnote {
-  margin-top: 1.25rem;
-  color: var(--commuter-muted);
-  font-size: 0.8125rem;
-  text-align: center;
+  background: #4b32d1;
 }
 
 .auth-feedback {
   display: flex;
   align-items: flex-start;
   gap: 0.625rem;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--commuter-border);
   border-radius: 10px;
@@ -351,7 +286,7 @@ button:disabled {
 
 .auth-feedback[data-tone="info"] {
   border-color: #d9cdf8;
-  background: #f1ecfc;
+  background: #f5f2ff;
   color: #4c2898;
 }
 
@@ -361,38 +296,7 @@ button:disabled {
   color: #166534;
 }
 
-@media (max-width: 56rem) {
-  .login-page {
-    grid-template-columns: 1fr;
-    background: var(--commuter-background);
-  }
-
-  .login-brand-panel {
-    display: none;
-  }
-
-  .login-workspace {
-    background: var(--commuter-background);
-    padding: 1.5rem 1rem;
-  }
-
-  .login-shell {
-    padding: 1.75rem 1.5rem;
-    border: 1px solid var(--commuter-border);
-    border-radius: 16px;
-    background: var(--commuter-surface);
-  }
-
-  .login-mobile-brand {
-    display: inline-flex;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .login-shell {
-    animation: none;
-  }
-
   .login-fields .commuter-input,
   .password-toggle,
   .login-action {

@@ -357,8 +357,8 @@ function showLogin(message = '', tone = 'info') {
   resetPasswordToggles(byId('auth-view'));
   byId('password-form').hidden = true;
   byId('login-form').hidden = false;
-  byId('auth-title').textContent = 'Masuk ke dashboard';
-  byId('auth-description').textContent = 'Pantau penggunaan Camera Assist dan alert stasiun.';
+  byId('auth-title').textContent = 'Commuter Access Admin';
+  byId('auth-description').textContent = 'Masuk untuk memantau Camera Assist dan alert stasiun.';
   setFeedback(byId('auth-feedback'), message, tone);
 }
 

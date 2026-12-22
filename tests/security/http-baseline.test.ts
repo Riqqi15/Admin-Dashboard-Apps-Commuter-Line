@@ -25,7 +25,11 @@ describe('HTTP security baseline', () => {
     expect(dashboard.type).toBe('text/html');
     expect(dashboard.text).toContain('src="assets/js/admin.js"');
     expect(dashboard.headers['content-security-policy']).toContain("script-src 'self'");
+    expect(dashboard.headers['content-security-policy']).toContain("img-src 'self'");
     expect(dashboard.headers['content-security-policy']).toContain("connect-src 'self'");
+    const logo = await client.get('/admin/assets/img/commuter-access-logo.png');
+    expect(logo.status).toBe(200);
+    expect(logo.type).toBe('image/png');
     const script = await client.get('/admin/assets/js/admin.js');
     expect(script.status).toBe(200);
     expect(script.headers['x-content-type-options']).toBe('nosniff');
