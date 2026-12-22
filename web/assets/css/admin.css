@@ -11,6 +11,17 @@ button:disabled {
   cursor: default;
 }
 
+select.commuter-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline: 0.875rem 2.5rem;
+  background-image: url('../img/chevron-down.svg');
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem 1rem;
+  cursor: pointer;
+}
+
 .secondary-button {
   min-height: 40px;
   padding: 0.375rem 0.75rem;
