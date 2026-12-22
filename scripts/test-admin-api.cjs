@@ -20,7 +20,7 @@ async function main() {
   const config = parseEnv({ ...process.env, DATABASE_URL: target.toString(), NODE_ENV: 'test', LOG_LEVEL: 'silent', SIMULATOR_INGEST_KEY: randomBytes(32).toString('hex') });
   const db = createPrisma(config.DATABASE_URL);
   const prefix = 'test.' + randomUUID().slice(0, 8);
-  const password = () => randomBytes(24).toString('hex');
+  const password = () => 'Aa1!' + randomBytes(22).toString('hex');
   const server = createServer(createApp(config, undefined, () => db.$queryRaw`SELECT 1`, db));
   try {
     const station = await db.station.create({ data: { code: (prefix + '-A').toUpperCase(), name: 'Postman fixture A' } });

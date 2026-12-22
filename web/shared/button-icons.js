@@ -10,6 +10,7 @@ const buttons = {
   'Tambah stasiun': [plus, 'primary'],
   Ubah: ['M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z'],
   'Reset sandi': ['M15 7a5 5 0 11-4.9 6L3 20v-4h3v-3h3l1.1-1.1A5 5 0 0115 7zM16 8h.01', 'warning'],
+  'Ganti kata sandi': ['M15 7a5 5 0 11-4.9 6L3 20v-4h3v-3h3l1.1-1.1A5 5 0 0115 7zM16 8h.01'],
   Cabut: ['M12 22a10 10 0 100-20 10 10 0 000 20zM4.9 4.9l14.2 14.2', 'danger'],
   Sebelumnya: ['M15 18l-6-6 6-6', 'neutral'],
   Berikutnya: ['M9 18l6-6-6-6', 'neutral'],

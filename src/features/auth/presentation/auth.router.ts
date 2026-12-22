@@ -43,7 +43,10 @@ export function authRouter(useCases: AuthUseCases, guards: Guards, tokens: Token
     response.json({ success: true, data: { loggedOut: true } });
   });
   const passwordLimit = rateLimit({ ...limits, limit: 5, skipSuccessfulRequests: true, keyGenerator: request => getAuth(request).userId + ':' + ipKeyGenerator(request.ip || '127.0.0.1') });
-  router.post('/change-password', passwordLimit, async (request, response) => {
+  router.post('/change-password', (request, _response, next) => {
+    changePasswordSchema.parse(request.body);
+    next();
+  }, passwordLimit, async (request, response) => {
     const input = changePasswordSchema.parse(request.body);
     const result = await useCases.changePassword(getAuth(request), input.currentPassword, input.newPassword);
     response.cookie('admin_session', result.token, { ...cookieOptions(config), expires: result.expiresAt });

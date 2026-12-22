@@ -1,6 +1,7 @@
 import { fetchAll } from '../../shared/api.js';
 import { downloadCsv } from '../../shared/csv.js';
 import { isoDay } from '../../shared/format.js';
+import { PASSWORD_HINT, createPasswordChecklist, formatCooldown, isStrongPassword } from '../../shared/password-policy.js';
 
 const byId = id => document.getElementById(id);
 const csrfKey = 'commuter-admin-csrf';
@@ -27,7 +28,9 @@ const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeSty
 const dateOnly = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' });
 const stations = new Map();
 const dialog = byId('alert-detail');
+const passwordDialog = byId('password-dialog');
 const sessionChanges = new BroadcastChannel('commuter-admin-session');
+const authCooldowns = [];
 let csrf = sessionStorage.getItem(csrfKey);
 let user;
 let stream;
@@ -63,17 +66,55 @@ async function request(path, { method = 'GET', data, signal } = {}) {
   const body = await response.json();
   if (!response.ok || !body.success) {
     const code = body.error?.code;
-    if (currentUser && currentUser === user && (response.status === 401 || code === 'CSRF_INVALID')) {
+    const retryHeader = Number.parseInt(response.headers.get('Retry-After') ?? '', 10);
+    const retryAfter = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader : undefined;
+    if (currentUser && currentUser === user && ((response.status === 401 && code !== 'INVALID_CREDENTIALS') || code === 'CSRF_INVALID')) {
       showLogin('Sesi berakhir. Masuk kembali untuk melanjutkan.');
     }
-    throw Object.assign(new Error('API request failed'), { status: response.status, code });
+    throw Object.assign(new Error('API request failed'), { status: response.status, code, retryAfter });
   }
   return body.data;
 }
 
 function errorMessage(error) {
   if (error.code === 'PASSWORD_REUSE') return 'Gunakan kata sandi baru yang berbeda.';
+  if (error.status === 429 && error.retryAfter) return `Terlalu banyak percobaan. Coba lagi dalam ${formatCooldown(error.retryAfter)}.`;
   return errorLabels[error.status] ?? 'Data belum dapat dimuat. Coba lagi.';
+}
+
+function createCooldown(button, feedback) {
+  let timer;
+  let active = false;
+  const clear = () => {
+    if (timer) clearInterval(timer);
+    timer = undefined;
+    if (active) {
+      active = false;
+      button.disabled = false;
+    }
+  };
+  const start = seconds => {
+    clear();
+    let remaining = Math.max(1, Math.ceil(seconds || 60));
+    active = true;
+    button.disabled = true;
+    const render = () => {
+      feedback.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${formatCooldown(remaining)}.`;
+    };
+    render();
+    timer = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        clear();
+        feedback.textContent = 'Silakan coba lagi.';
+      } else {
+        render();
+      }
+    }, 1000);
+  };
+  const handle = { start, clear, isActive: () => active };
+  authCooldowns.push(handle);
+  return handle;
 }
 
 function query(params) {
@@ -213,6 +254,7 @@ function clearDashboard() {
   stream = undefined;
   summaryRequest++;
   if (dialog.open) dialog.close();
+  if (passwordDialog.open) passwordDialog.close();
   clearDetail();
   alerts.clear();
   audit.clear();
@@ -228,6 +270,7 @@ function clearDashboard() {
 function showLogin(message = '') {
   user = undefined;
   saveCsrf(null);
+  for (const cooldown of authCooldowns) cooldown.clear();
   clearDashboard();
   document.dispatchEvent(new CustomEvent('admin:signout'));
   byId('dashboard-view').hidden = true;
@@ -266,9 +309,10 @@ async function checkSession() {
 function showPasswordForm() {
   byId('login-form').hidden = true;
   byId('password-form').reset();
+  forcedPasswordChecklist.update();
   byId('password-form').hidden = false;
   byId('auth-title').textContent = 'Ganti kata sandi';
-  byId('auth-description').textContent = 'Gunakan kata sandi baru dengan minimal 12 karakter.';
+  byId('auth-description').textContent = PASSWORD_HINT;
   byId('auth-feedback').textContent = '';
   byId('current-password').focus();
 }
@@ -361,25 +405,36 @@ function enterSession(account) {
   else showDashboard();
 }
 
-function bindAuthForm(id, path, credentials) {
+function bindAuthForm(id, path, credentials, validate) {
   const form = byId(id);
   const submit = form.querySelector('[type=submit]');
+  const feedback = byId('auth-feedback');
+  const cooldown = createCooldown(submit, feedback);
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (submit.disabled) return;
+    if (submit.disabled || cooldown.isActive()) return;
+    const problem = validate?.();
+    if (problem) {
+      feedback.textContent = problem;
+      return;
+    }
     submit.disabled = true;
     byId('auth-logout').disabled = true;
-    byId('auth-feedback').textContent = '';
+    feedback.textContent = '';
     try {
       const { user: account, csrfToken } = await request(path, { method: 'POST', data: credentials() });
+      cooldown.clear();
       form.reset();
+      forcedPasswordChecklist.update();
       saveCsrf(csrfToken);
       sessionChanges.postMessage('changed');
       enterSession(account);
     } catch (error) {
-      byId('auth-feedback').textContent = errorMessage(error);
+      if (error.status === 429) cooldown.start(error.retryAfter ?? 60);
+      else if (path === '/auth/change-password' && error.code === 'INVALID_CREDENTIALS') feedback.textContent = 'Kata sandi saat ini tidak sesuai.';
+      else feedback.textContent = errorMessage(error);
     } finally {
-      submit.disabled = false;
+      if (!cooldown.isActive()) submit.disabled = false;
       byId('auth-logout').disabled = false;
     }
   });
@@ -537,11 +592,80 @@ async function logout(button) {
   }
 }
 
+const forcedPasswordChecklist = createPasswordChecklist(byId('new-password'));
+byId('new-password-rules').append(forcedPasswordChecklist.node);
+const selfPasswordChecklist = createPasswordChecklist(byId('self-new-password'));
+byId('self-password-rules').append(selfPasswordChecklist.node);
+
+function validatePasswordPair(newInput, confirmInput) {
+  if (!isStrongPassword(newInput.value)) {
+    newInput.focus();
+    return PASSWORD_HINT;
+  }
+  if (newInput.value !== confirmInput.value) {
+    confirmInput.focus();
+    return 'Konfirmasi kata sandi baru tidak sama.';
+  }
+  return '';
+}
+
+const selfPasswordForm = byId('self-password-form');
+const selfPasswordSubmit = selfPasswordForm.querySelector('[type=submit]');
+const selfPasswordFeedback = byId('password-dialog-feedback');
+const selfPasswordCooldown = createCooldown(selfPasswordSubmit, selfPasswordFeedback);
+
+byId('change-password').addEventListener('click', () => {
+  selfPasswordForm.reset();
+  selfPasswordChecklist.update();
+  if (!selfPasswordCooldown.isActive()) selfPasswordFeedback.textContent = '';
+  passwordDialog.showModal();
+  byId('self-current-password').focus();
+});
+
+passwordDialog.addEventListener('close', () => {
+  selfPasswordForm.reset();
+  selfPasswordChecklist.update();
+  if (!selfPasswordCooldown.isActive()) selfPasswordFeedback.textContent = '';
+});
+
+selfPasswordForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (selfPasswordSubmit.disabled || selfPasswordCooldown.isActive()) return;
+  const problem = validatePasswordPair(byId('self-new-password'), byId('self-confirm-password'));
+  if (problem) {
+    selfPasswordFeedback.textContent = problem;
+    return;
+  }
+  selfPasswordSubmit.disabled = true;
+  selfPasswordFeedback.textContent = 'Menyimpan…';
+  try {
+    const { user: account, csrfToken } = await request('/auth/change-password', {
+      method: 'POST',
+      data: {
+        currentPassword: byId('self-current-password').value,
+        newPassword: byId('self-new-password').value,
+      },
+    });
+    selfPasswordCooldown.clear();
+    user = account;
+    saveCsrf(csrfToken);
+    sessionChanges.postMessage('changed');
+    passwordDialog.close();
+    byId('dashboard-feedback').textContent = 'Kata sandi berhasil diperbarui.';
+  } catch (error) {
+    if (error.status === 429) selfPasswordCooldown.start(error.retryAfter ?? 60);
+    else if (error.code === 'INVALID_CREDENTIALS') selfPasswordFeedback.textContent = 'Kata sandi saat ini tidak sesuai.';
+    else selfPasswordFeedback.textContent = errorMessage(error);
+  } finally {
+    if (!selfPasswordCooldown.isActive()) selfPasswordSubmit.disabled = false;
+  }
+});
+
 for (const [value, label] of Object.entries(auditLabels)) byId('audit-action').add(new Option(label, value));
 bindAuthForm('login-form', '/auth/login', () => ({ username: byId('username').value, password: byId('password').value }));
 bindAuthForm('password-form', '/auth/change-password', () => ({
   currentPassword: byId('current-password').value, newPassword: byId('new-password').value,
-}));
+}), () => validatePasswordPair(byId('new-password'), byId('confirm-new-password')));
 for (const id of ['logout', 'auth-logout']) byId(id).addEventListener('click', event => void logout(event.currentTarget));
 byId('refresh').addEventListener('click', () => void refreshDashboard(true));
 byId('alert-filters').addEventListener('submit', event => event.preventDefault());

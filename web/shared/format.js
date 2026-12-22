@@ -8,6 +8,7 @@ export const isoDay = date => new Date(date.getTime() + 7 * 3600000).toISOString
 
 const messages = {
   VALIDATION_ERROR: 'Periksa kembali isian. Pastikan format dan panjangnya sesuai.',
+  PASSWORD_WEAK: 'Kata sandi minimal 12 karakter dengan huruf besar, huruf kecil, angka, dan simbol.',
   CONFLICT: 'Nama atau kode itu sudah dipakai, atau data baru saja berubah. Muat ulang lalu coba lagi.',
   STATION_INACTIVE: 'Stasiun itu nonaktif. Pilih stasiun yang aktif.',
   NOT_FOUND: 'Data sudah tidak tersedia. Muat ulang halaman.',

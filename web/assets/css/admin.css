@@ -36,7 +36,32 @@ button:disabled {
 }
 
 .account-panel button {
+  display: block;
+  width: 100%;
   margin-top: 0.5rem;
+}
+
+.password-rules {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--commuter-muted);
+}
+
+.password-rules li::before {
+  content: '○ ';
+  font-weight: 700;
+}
+
+.password-rules li[data-met="true"] {
+  color: #166534;
+}
+
+.password-rules li[data-met="true"]::before {
+  content: '✓ ';
 }
 
 .feedback:not(:empty),

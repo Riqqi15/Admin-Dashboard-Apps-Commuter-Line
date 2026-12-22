@@ -34,6 +34,9 @@
             <input class="commuter-input" id="current-password" type="password" autocomplete="current-password" required maxlength="128">
             <label for="new-password">Kata sandi baru</label>
             <input class="commuter-input" id="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+            <div id="new-password-rules"></div>
+            <label for="confirm-new-password">Konfirmasi kata sandi baru</label>
+            <input class="commuter-input" id="confirm-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
             <button class="commuter-button login-action" type="submit">Simpan kata sandi</button>
             <button class="secondary-button auth-logout" id="auth-logout" type="button">Keluar</button>
           </form>
@@ -57,6 +60,7 @@
         <div class="account-panel">
           <p id="account-name"></p>
           <p id="account-role" class="muted"></p>
+          <button class="secondary-button" id="change-password" type="button">Ganti kata sandi</button>
           <button class="secondary-button" id="logout" type="button">Keluar</button>
         </div>
       </aside>
@@ -160,6 +164,25 @@
         <button class="commuter-button" type="submit">Selesaikan alert</button>
       </form>
       <p class="feedback" id="alert-detail-feedback" role="status"></p>
+    </dialog>
+
+    <dialog class="commuter-card alert-detail" id="password-dialog" aria-labelledby="password-dialog-title">
+      <form method="dialog" class="alert-detail-header">
+        <h2 id="password-dialog-title">Ganti kata sandi</h2>
+        <button class="alert-detail-link" type="submit">Tutup</button>
+      </form>
+      <form id="self-password-form" class="login-fields">
+        <p class="muted">Minimal 12 karakter, wajib huruf besar, huruf kecil, angka, dan simbol.</p>
+        <label for="self-current-password">Kata sandi saat ini</label>
+        <input class="commuter-input" id="self-current-password" type="password" autocomplete="current-password" required maxlength="128">
+        <label for="self-new-password">Kata sandi baru</label>
+        <input class="commuter-input" id="self-new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        <div id="self-password-rules"></div>
+        <label for="self-confirm-password">Konfirmasi kata sandi baru</label>
+        <input class="commuter-input" id="self-confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+        <button class="commuter-button" type="submit">Simpan kata sandi</button>
+        <p class="feedback" id="password-dialog-feedback" role="status"></p>
+      </form>
     </dialog>
   </body>
 </html>

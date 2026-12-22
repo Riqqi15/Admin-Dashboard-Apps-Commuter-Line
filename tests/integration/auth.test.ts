@@ -74,6 +74,22 @@ describe('Username/password authentication with real PostgreSQL sessions', () =>
     expect((await request(f.app).get('/api/v1/auth/me').set('Cookie', session.cookie)).status).toBe(200);
   });
 
+  it('enforces password complexity on change-password without blocking login of existing accounts', async () => {
+    const session = await f.login(f.securityA.username);
+    const change = (newPassword: string) => request(f.app).post('/api/v1/auth/change-password').set('Cookie', session.cookie).set('X-CSRF-Token', session.csrf)
+      .send({ currentPassword: fixturePassword, newPassword });
+    for (const weak of [
+      'Short1!aaaa',          // < 12 chars
+      'alllowercase123!',     // missing uppercase
+      'ALLUPPERCASE123!',     // missing lowercase
+      'NoDigitsHere!!aa',     // missing digit
+      'NoSymbolsHere123',     // missing symbol
+      'Space Only 12345',     // space does not count as symbol
+    ]) {
+      expectError(await change(weak), 400, 'VALIDATION_ERROR');
+    }
+  });
+
   it('rotates the current session, revokes other sessions and clears the temporary-password flag', async () => {
     const first = await f.login(f.securityB.username);
     const other = await f.login(f.securityB.username);

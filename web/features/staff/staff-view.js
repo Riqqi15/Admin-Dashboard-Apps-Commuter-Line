@@ -1,9 +1,10 @@
 import { api, fetchAll } from '../../shared/api.js';
 import { button, el, field, input, openDialog, panel, row, searchBox, select, table } from '../../shared/dom.js';
 import { formatDateTime } from '../../shared/format.js';
+import { PASSWORD_HINT, createPasswordChecklist, isStrongPassword } from '../../shared/password-policy.js';
 
 const password = () => input({ type: 'password', required: true, minLength: 12, maxLength: 128, autocomplete: 'new-password' });
-const passwordHint = 'Minimal 12 karakter.';
+const passwordHint = PASSWORD_HINT;
 
 export async function mountStaff(host) {
   let load;
@@ -15,12 +16,14 @@ export async function mountStaff(host) {
   function create() {
     const username = input({ required: true, minLength: 3, maxLength: 50, pattern: '[A-Za-z0-9._\\-]{3,50}', autocomplete: 'off' });
     const secret = password();
+    const checklist = createPasswordChecklist(secret);
     const station = select(stationOptions(), stationOptions()[0]?.[0]);
     openDialog({
       title: 'Tambah petugas', description: passwordHint,
-      fields: [field('Nama pengguna', username), field('Kata sandi', secret), field('Stasiun', station)],
+      fields: [field('Nama pengguna', username), field('Kata sandi', secret), checklist.node, field('Stasiun', station)],
       submitLabel: 'Simpan petugas',
       onSubmit: async () => {
+        if (!isStrongPassword(secret.value)) throw { code: 'PASSWORD_WEAK' };
         await api('/staff', { method: 'POST', data: { username: username.value, password: secret.value, stationId: station.value } });
         await load();
       },
@@ -44,10 +47,12 @@ export async function mountStaff(host) {
 
   function reset(account) {
     const secret = password();
+    const checklist = createPasswordChecklist(secret);
     openDialog({
       title: 'Atur ulang sandi ' + account.username, description: passwordHint,
-      fields: [field('Kata sandi', secret)], submitLabel: 'Atur ulang sandi',
+      fields: [field('Kata sandi', secret), checklist.node], submitLabel: 'Atur ulang sandi',
       onSubmit: async () => {
+        if (!isStrongPassword(secret.value)) throw { code: 'PASSWORD_WEAK' };
         await api(`/staff/${account.id}/reset-password`, { method: 'POST', data: { newPassword: secret.value } });
         await load();
       },

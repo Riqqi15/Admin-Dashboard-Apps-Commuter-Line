@@ -106,6 +106,16 @@ describe('Super Admin station and staff management', () => {
     expectError(await request(f.app).patch('/api/v1/stations/' + randomUUID()).set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf).send({ name: 'Ghost' }), 404, 'NOT_FOUND');
   });
 
+  it('rejects weak passwords when creating staff or resetting staff passwords', async () => {
+    const admin = await f.login();
+    for (const weak of ['alllowercase123!', 'NoSymbolsHere123', 'NoDigitsHere!!aa']) {
+      expectError(await request(f.app).post('/api/v1/staff').set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf)
+        .send({ username: f.prefix + '.weak', password: weak, stationId: f.stationA.id }), 400, 'VALIDATION_ERROR');
+      expectError(await request(f.app).post('/api/v1/staff/' + f.securityA.id + '/reset-password').set('Cookie', admin.cookie).set('X-CSRF-Token', admin.csrf)
+        .send({ newPassword: weak }), 400, 'VALIDATION_ERROR');
+    }
+  });
+
   it('filters and paginates the staff list by station for the Super Admin', async () => {
     const admin = await f.login();
     const extra = await f.db.adminUser.create({ data: { username: f.prefix + '.extra', role: 'STATION_SECURITY', stationId: f.stationA.id, passwordHash: f.admin.passwordHash, mustChangePassword: false } });
